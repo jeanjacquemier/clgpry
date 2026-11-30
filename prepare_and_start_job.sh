@@ -73,4 +73,5 @@ sed -i \
 
 echo "Run directory: $run_dir"
 cd "$run_dir"
-sbatch "$(basename "$job")"
+job_id=$(sbatch --parsable "$(basename "$job")")
+echo "Submitted job $job_id" > "$run_dir/job_id.txt" 

@@ -50,6 +50,27 @@ mkdir -p "$run_dir/data"
 cp "$likelihood" "$priors" "$sampler" "$sacc" "$run_dir/data/"
 cp "$job" "$run_dir/"
 
+# Ask for the SBATCH settings; defaults are the values currently in the job script
+default_of() { sed -n "s/^#SBATCH --$1=\([^ #]*\).*/\1/p" "$job" | head -n1; }
+ask() {
+    local reply
+    read -r -p "$1 [$2]: " reply
+    echo "${reply:-$2}"
+}
+job_name=$(ask "job-name" "$(default_of job-name)")
+time_limit=$(ask "time" "$(default_of time)")
+ntasks=$(ask "ntasks" "$(default_of ntasks)")
+mem_per_cpu=$(ask "mem-per-cpu (MB)" "$(default_of mem-per-cpu)")
+
+# Rewrite the #SBATCH directives in the copy placed in the run directory
+job_copy="$run_dir/$(basename "$job")"
+sed -i \
+    -e "s|^#SBATCH --job-name=[^ #]*|#SBATCH --job-name=$job_name|" \
+    -e "s|^#SBATCH --time=[^ #]*|#SBATCH --time=$time_limit|" \
+    -e "s|^#SBATCH --ntasks=[^ #]*|#SBATCH --ntasks=$ntasks|" \
+    -e "s|^#SBATCH --mem-per-cpu=[^ #]*|#SBATCH --mem-per-cpu=$mem_per_cpu|" \
+    "$job_copy"
+
 echo "Run directory: $run_dir"
 cd "$run_dir"
 sbatch "$(basename "$job")"

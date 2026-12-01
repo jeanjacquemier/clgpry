@@ -25,7 +25,7 @@ echo "---> Allocation : ${SLURM_NTASKS} tâches, nœuds : ${SLURM_JOB_NODELIST}"
 PRIOR_PATH="priors_file.ini"
 SAMPLER_PATH="sampler_file.ini"
 LIKE_PATH="likelihood_file.py"
-DATA_SACC_PATH="./data/clusters_sacc_file_cov.sacc"
+DATA_SACC_PATH="./data/input.sacc"
 STDPATH="/sps/lsst/users/jacquem/miniforge3/envs/firecrown_clp/cosmosis-standard-library"
 
 FILES=("$PRIOR_PATH" "$SAMPLER_PATH" "$LIKE_PATH" "$DATA_SACC_PATH")

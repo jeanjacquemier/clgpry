@@ -47,9 +47,11 @@ run_dir="$(pwd)/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$run_dir/data"
 
 # launch_job.sh refers to ./data/<file>, so keep that layout in the run dir
-cp "$sacc" "$run_dir/data/"
-cp "$likelihood" "$priors" "$sampler" "$run_dir"
-cp "$job" "$run_dir/"
+cp "$sacc"       "$run_dir/data/input.sacc"
+cp "$likelihood" "$run_dir/likelihood_file.py"
+cp "$priors"     "$run_dir/priors_file.ini"
+cp "$sampler"    "$run_dir/sampler_file.ini"
+cp "$job"        "$run_dir"
 
 # Ask for the SBATCH settings; defaults are the values currently in the job script
 default_of() { sed -n "s/^#SBATCH --$1=\([^ #]*\).*/\1/p" "$job" | head -n1; }

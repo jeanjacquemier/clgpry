@@ -47,7 +47,8 @@ run_dir="$(pwd)/$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$run_dir/data"
 
 # launch_job.sh refers to ./data/<file>, so keep that layout in the run dir
-cp "$likelihood" "$priors" "$sampler" "$sacc" "$run_dir/data/"
+cp "$sacc" "$run_dir/data/"
+cp "$likelihood" "$priors" "$sampler" "$run_dir"
 cp "$job" "$run_dir/"
 
 # Ask for the SBATCH settings; defaults are the values currently in the job script
@@ -73,5 +74,22 @@ sed -i \
 
 echo "Run directory: $run_dir"
 cd "$run_dir"
+
+launch_flag=$(ask "Job ready. Do you want to launch the job now? y/n" "n")
+
+case "$launch_flag" in
+    [yY]|[yY][eE][sS])
+        echo "Launching job..."
+        # Put your next commands here
+        ;;
+    *)
+        echo "Exiting script."
+        exit 0
+        ;;
+esac
+
+
 job_id=$(sbatch --parsable "$(basename "$job")")
+job_date=`date`
 echo "Submitted job $job_id" > "$run_dir/job_id.txt" 
+echo "Submitted time $job_date" >> "$run_dir/job_id.txt" 

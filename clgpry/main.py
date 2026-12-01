@@ -19,7 +19,7 @@ def _run():
     parser.add_argument(
         "--priors-path",
         type=str,
-        help="Files for prior files (default: data/priors_file.ini)",
+        help="Files for prior files (default: priors_file.ini)",
         required=True,
     )
     parser.add_argument(
@@ -29,7 +29,7 @@ def _run():
         required=True,
     )
     parser.add_argument(
-        "--data_sacc_path",
+        "--data-sacc-path",
         type=str,
         help="Full path name for sacc input data",
         required=True,
@@ -74,33 +74,21 @@ def _run():
     # from inside it, so that images/, loglike_histogram.png and
     # loglike_values.npy all end up there. Done after the pipeline is built
     # so relative input paths are resolved from the original directory.
-    run_dir = datetime.now().strftime("%Y%m%d_%H%M%S") if is_main else None
-    if size > 1:
-        run_dir = MPI.COMM_WORLD.bcast(run_dir, root=0)
-    run_dir = os.path.abspath(run_dir)
     sampler_source_abs = os.path.abspath(args.sampler_ini)
     priors_abs = os.path.abspath(args.priors_path)
     likelihood_source_abs = os.path.abspath(args.likelihood_source)
     data_sacc_path_abs = os.path.abspath(args.data_sacc_path)
     os.environ["CLG_DATA"] = data_sacc_path_abs
-    os.makedirs(run_dir, exist_ok=True)
-    if is_main:
-        shutil.copy2(sampler_source_abs, run_dir)
-        shutil.copy2(priors_abs, run_dir)
-        shutil.copy2(likelihood_source_abs, run_dir)
-        
-    os.chdir(run_dir)
 
     if is_main:
         print(f"Running GPry with {size} MPI process(es)")
-        print(f"INFO: Output directory: {run_dir}")
 
     runner, pipe, status, wall_time = exec_runner(
         args.std_path, priors_abs,
         sampler_source_abs, is_main, args.test_only
     )
     if is_main:
-        write_benchmark_file(run_dir, args, size, status, wall_time, pipe)
+        write_benchmark_file("./", args, size, status, wall_time, pipe)
         # Plot / save only from the main process to avoid N processes
         # writing the same files.
         if not args.test_only:
@@ -119,7 +107,6 @@ def _run():
                 print(f"runner.plot_mc error: {e!r}")
 
     # All ranks leave together; mpi4py finalizes MPI at interpreter exit.
-    print(f'DEBUG mpi size={size}' )
     if size > 1:
         print('MPI.COMM_WORLD.Barrier()')
         MPI.COMM_WORLD.Barrier()

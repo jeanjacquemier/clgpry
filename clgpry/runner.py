@@ -5,6 +5,7 @@ import configparser
 
 from gpry import Runner
 
+
 from .plot import save_loglike_histogram
 
 try:
@@ -127,7 +128,8 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
 def exec_runner(
     std_path: str,
     priors_path: str,
-    sampler_ini: str,
+    sampler_path: str,
+    likelihood_source: str,
     is_main: bool,
     checkpoint: str,
     test_only: bool,
@@ -136,7 +138,8 @@ def exec_runner(
     Args:
         std_path: Path to the CosmoSIS standard library.
         priors_path: Path to the prior file.
-        
+        sampler_path: Path to the sampler INI configuration file.
+        likelihood_source: Path or source identifier for Firecrown likelihood configuration.
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
@@ -154,17 +157,22 @@ def exec_runner(
     pipe = ClusterLikelihoodPipeline(
         std_path=std_path,
         priors_path=priors_path,
-        verbose=False,
+        likelihood_source=likelihood_source,
         camb_options=dict(verbose=is_main),
+        verbose=False,
     )
 
     params_name = pipe.get_param_names(use_latex=False, plot_safe=True)
     print(f"INFO: {len(params_name)} parameters NOT fixed: {params_name}")  
 
     # Load sampler options from the INI file
-    options = _load_sampler_option_form_ini(sampler_ini)
+    options = _load_sampler_option_form_ini(sampler_path)
     print(f"INFO: Loaded sampler options: {options}")
+    print(f"INFO: runner checkpoint: {checkpoint}")
+
+    print(f"INFO: runner sampler options: {options}")
     print(f"INFO: Bounds: {pipe.bounds}")
+
     runner = Runner(
         pipe.loglike, pipe.bounds, params=params_name,
         options=options, checkpoint=checkpoint, load_checkpoint="resume")

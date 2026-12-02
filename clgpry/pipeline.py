@@ -150,6 +150,7 @@ class ClusterLikelihoodPipeline:
     def __init__(self,
                  std_path,
                  priors_path,
+                 likelihood_source,
                  camb_options=None, likelihood_options=None,
                  verbose=False):
         """Initialize the pipeline modules and likelihood configuration.
@@ -157,6 +158,7 @@ class ClusterLikelihoodPipeline:
         Args:
             std_path: Path to the CosmoSIS standard library.
             camb_options: Optional CAMB configuration overrides.
+            likelihood_source: Path or source identifier for Firecrown likelihood configuration.
             likelihood_options: Optional Firecrown likelihood configuration
                 overrides.
             verbose: Whether to print progress during evaluations.
@@ -176,7 +178,7 @@ class ClusterLikelihoodPipeline:
 
         self._setup_consistency()
         self._setup_camb(camb_options)
-        self._setup_likelihood(likelihood_options)
+        self._setup_likelihood(likelihood_source, likelihood_options)
 
     
     def get_param_names(self, use_latex=False, plot_safe=False):
@@ -272,15 +274,17 @@ class ClusterLikelihoodPipeline:
             opts[option_section, k] = v
         self.camb_cfg = self.camb_mod.setup(opts)
 
-    def _setup_likelihood(self, likelihood_options=None):
+    def _setup_likelihood(self, likelihood_source, likelihood_options=None):
         """Configure the Firecrown likelihood.
 
         Args:
             likelihood_options: Optional likelihood configuration values
                 overriding the defaults.
+            likelihood_source: Path or source identifier for Firecrown likelihood configuration.
+            likelihood_options: Optional dictionary of likelihood configuration values to override defaults.
         """
         defaults = dict(
-            likelihood_source="likelihood_file.py",
+            likelihood_source=likelihood_source,
             sampling_parameters_sections=self.FNC,
             # read by build_likelihood via build_parameters.get_bool
             use_cluster_counts=True,

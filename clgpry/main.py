@@ -43,7 +43,7 @@ def _run():
     parser.add_argument(
         "--checkpoint",
         type=str,
-        default="output/intro",
+        default="gpry_output",
         help="Directory for Runner checkpoints (default: output/intro)",
     )
     parser.add_argument(
@@ -84,8 +84,13 @@ def _run():
         print(f"Running GPry with {size} MPI process(es)")
 
     runner, pipe, status, wall_time = exec_runner(
-        args.std_path, priors_abs,
-        sampler_source_abs, is_main, args.test_only
+        std_path=args.std_path,
+        priors_path=priors_abs, 
+        sampler_path=sampler_source_abs,
+        likelihood_source=likelihood_source_abs, 
+        is_main=is_main,
+        checkpoint=args.checkpoint, 
+        test_only=args.test_only
     )
     if is_main:
         write_benchmark_file("./", args, size, status, wall_time, pipe)

@@ -16,7 +16,7 @@ def write_benchmark_file(run_dir, args, n_mpi, status, run_wall_time, pipe):
         run_wall_time: Total wall time of the run in seconds.
         pipe: Instance of ClusterLikelihoodPipeline used in the run.
     """
-    with open(os.path.join(run_dir, os.path.basename(args.priors_path))) as f:
+    with open(os.path.join(run_dir, args.priors_path)) as f:
         priors_content = f.read()
     info = {
         "timestamp_end": datetime.now().isoformat(timespec="seconds"),
@@ -27,8 +27,8 @@ def write_benchmark_file(run_dir, args, n_mpi, status, run_wall_time, pipe):
         "priors_file": os.path.basename(args.priors_path),
         "priors_content": priors_content,
         "mpi_processes": n_mpi,
-        "loglike_calls_success": pipe.loglike_call_count,
-        "loglike_calls_error": pipe.loglike_error_count,
+        #"loglike_calls_success": pipe.loglike_call_count,
+        #"loglike_calls_error": pipe.loglike_error_count,
         "host": {
             "hostname": socket.gethostname(),
             "platform": platform.platform(),

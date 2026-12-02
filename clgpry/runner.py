@@ -7,6 +7,12 @@ from gpry import Runner
 
 from .plot import save_loglike_histogram
 
+try:
+    from mpi4py import MPI
+    HAS_MPI = True
+except ImportError:
+    HAS_MPI = False
+
 """
   options={
         "n_initial": 30,        # initial samples drawn before the active-learning loop starts
@@ -123,6 +129,7 @@ def exec_runner(
     priors_path: str,
     sampler_ini: str,
     is_main: bool,
+    checkpoint: str,
     test_only: bool,
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
@@ -131,6 +138,7 @@ def exec_runner(
         priors_path: Path to the prior file.
         
         is_main: Boolean indicating if this is the main MPI rank.
+        checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
     Returns:
         runner: Instance of the GPry Runner.
@@ -159,8 +167,7 @@ def exec_runner(
     print(f"INFO: Bounds: {pipe.bounds}")
     runner = Runner(
         pipe.loglike, pipe.bounds, params=params_name,
-        options=options, 
-    )  # , checkpoint=args.checkpoint, load_checkpoint="resume")
+        options=options, checkpoint=checkpoint, load_checkpoint="resume")
     status = "success"
     t_start = time.perf_counter()
     try:
@@ -174,9 +181,52 @@ def exec_runner(
         print(f"GPry Runner error: {e!r}")
     finally:
         wall_time = time.perf_counter() - t_start
-        if is_main:
+        
+        # Gather loglike_values from all MPI processes
+        if HAS_MPI:
+            comm = MPI.COMM_WORLD
+            rank = comm.Get_rank()
+            size = comm.Get_size()
+            
+            # Convert local values to numpy array
+            local_values = np.array(pipe.loglike_values)
+            
+            if size > 1:
+                # Gather arrays of potentially different lengths
+                # First, gather the sizes
+                local_size = len(local_values)
+                sizes = comm.gather(local_size, root=0)
+                
+                if rank == 0:
+                    # Main process: prepare to receive data
+                    all_values = []
+                    
+                    # Receive from all processes
+                    for src_rank in range(size):
+                        if src_rank == 0:
+                            all_values.extend(local_values)
+                        else:
+                            received = comm.recv(source=src_rank)
+                            all_values.extend(received)
+                    
+                    values_array = np.array(all_values)
+                    pipe.print_loglike_counter()
+                    with open("loglike_values.npy", "wb") as f:
+                        np.save(f, values_array)
+                else:
+                    # Non-main processes: send their values
+                    comm.send(local_values.tolist(), dest=0)
+            else:
+                # Single process: just save locally
+                if rank == 0:
+                    values_array = local_values
+                    pipe.print_loglike_counter()
+                    with open("loglike_values.npy", "wb") as f:
+                        np.save(f, values_array)
+        else:
+            # No MPI: just save values from this process
             values_array = np.array(pipe.loglike_values)
-            pipe.print_loglike_counter()            
+            pipe.print_loglike_counter()
             with open("loglike_values.npy", "wb") as f:
                 np.save(f, values_array)
 

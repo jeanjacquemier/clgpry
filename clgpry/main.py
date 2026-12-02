@@ -90,10 +90,17 @@ def _run():
     if is_main:
         write_benchmark_file("./", args, size, status, wall_time, pipe)
 
+    # The Runner.generate_mc_sample() method from the GPry library allows for running
+    # a Monte Carlo sampler (MCMC or Nested Sampling) directly on the trained
+    # Gaussian Process (GP) surrogate model. It is used to extract the marginal
+    # distributions of the parameters without re-evaluating the original, computationally expensive likelihood function.
+
     # generate_mc_sample is MPI-collective (bcast / share_attr inside GPry):
     # it must be called by ALL ranks, otherwise rank 0 waits forever for the
     # others, which are already blocked in the final Barrier. The plot_*
     # methods do nothing on non-root ranks, so they are safe to call everywhere.
+    
+
     if not args.test_only:
         for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
             try:

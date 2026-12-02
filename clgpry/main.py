@@ -89,26 +89,19 @@ def _run():
     )
     if is_main:
         write_benchmark_file("./", args, size, status, wall_time, pipe)
-        # Plot / save only from the main process to avoid N processes
-        # writing the same files.
-        if not args.test_only:
-            try:
-                runner.plot_progress()
-            except Exception as e:
-                print(f"runner.plot_progress error: {e!r}")
 
-            try: 
-                runner.generate_mc_sample()
-            except Exception as e:
-                print(f"runner.generate_mc_sample error: {e!r}")
+    # generate_mc_sample is MPI-collective (bcast / share_attr inside GPry):
+    # it must be called by ALL ranks, otherwise rank 0 waits forever for the
+    # others, which are already blocked in the final Barrier. The plot_*
+    # methods do nothing on non-root ranks, so they are safe to call everywhere.
+    if not args.test_only:
+        for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
             try:
-                runner.plot_mc()
+                step()
             except Exception as e:
-                print(f"runner.plot_mc error: {e!r}")
-
+                print(f"runner.{step.__name__} error on rank {rank}: {e!r}")
     # All ranks leave together; mpi4py finalizes MPI at interpreter exit.
     if size > 1:
-        print('MPI.COMM_WORLD.Barrier()')
         MPI.COMM_WORLD.Barrier()
 
 

@@ -37,7 +37,7 @@ for f in "${FILES[@]}"; do
     fi
 done
 
-if [[! -d "$STDPATH" ]]; then
+if [[ ! -d "$STDPATH" ]]; then
     echo "Directory does not exist: $DIR"
     exit 1
 fi

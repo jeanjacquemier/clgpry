@@ -57,9 +57,11 @@ def _load_priors_from_ini(ini_path, verbose=False):
     
     Args:
         ini_path: Path to the priors INI file.
+        verbose: Whether to print loaded parameters.
     
     Returns:
-        Tuple of (default_cosmo_dict, default_fc_dict, bounds_list, param_names_list)
+        Tuple of (default_cosmo_dict, default_fc_dict, bounds_list, param_names_list, ref_bounds_dict)
+        where ref_bounds_dict maps parameter names to [min, max] reference bounds, or None if not defined.
     """
     config = configparser.ConfigParser()
     config.read(ini_path)
@@ -68,11 +70,15 @@ def _load_priors_from_ini(ini_path, verbose=False):
     default_fc = {}
     param_names = []
     bounds = []
+    ref_bounds = []  # List of [min, max] or None for each parameter    
 
     
-    # Parse cosmological_paramete   rs section
+    # Parse cosmological_parameters section
     if "cosmological_parameters" in config:
         for key, value in config["cosmological_parameters"].items():
+            # Skip ref_bounds entries in this pass
+            if key.endswith("_ref_bounds"):
+                continue
             parts = value.split()
             if len(parts) == 1:
                 # Fixed parameter
@@ -86,6 +92,9 @@ def _load_priors_from_ini(ini_path, verbose=False):
     # Parse firecrown_number_counts section
     if "firecrown_number_counts" in config:
         for key, value in config["firecrown_number_counts"].items():
+            # Skip ref_bounds entries in this pass
+            if key.endswith("_ref_bounds"):
+                continue
             parts = value.split()
             if len(parts) == 1:
                 # Fixed parameter
@@ -96,9 +105,22 @@ def _load_priors_from_ini(ini_path, verbose=False):
                 param_names.append(("firecrown_number_counts", key))
                 bounds.append([float(parts[0]), float(parts[2])])
     
-    assert len(bounds) > 1, "At least too parameters need to be NOT fixed."
+    # Extract ref_bounds for sampled parameters
+    for section_name, param_name in param_names:
+        ref_bounds_key = f"{param_name}_ref_bounds"
+        if config.has_option(section_name, ref_bounds_key):
+            value = config.get(section_name, ref_bounds_key).strip()
+            parts = value.split()
+            if len(parts) == 2:
+                ref_bounds.append([float(parts[0]), float(parts[1])])
+            else:
+                ref_bounds.append(None)
+        else:
+            ref_bounds.append(None)
+    
+    assert len(bounds) > 1, "At least two parameters need to be NOT fixed."
 
-    if verbose == True:
+    if verbose:
         print('\n========== Default Cosmological parameters values ===========')
         for key, value in default_cosmo.items():
             print(key, value)    
@@ -109,11 +131,14 @@ def _load_priors_from_ini(ini_path, verbose=False):
         print(f'There are {len(bounds)} bounds defined:')
         for param, bound in zip(param_names, bounds):
             print(param, bound)
+        print('\n========== Reference Bounds ===========')
+        for param_name, ref_bound in ref_bounds.items():
+            print(f"{param_name}: {ref_bound}")
 
         
         
     
-    return default_cosmo, default_fc, bounds, param_names
+    return default_cosmo, default_fc, bounds, param_names, ref_bounds
 
 
 class ClusterLikelihoodPipeline:
@@ -203,9 +228,10 @@ class ClusterLikelihoodPipeline:
         self.verbose = verbose
 
         # Load parameters from priors file
-        self.DEFAULT_COSMO, self.DEFAULT_FC, self.BOUNDS, self.PARAM_NAMES = _load_priors_from_ini(priors_path)
+        self.DEFAULT_COSMO, self.DEFAULT_FC, self.BOUNDS, self.PARAM_NAMES, self.REF_BOUNDS = _load_priors_from_ini(priors_path)
 
         self.bounds = [list(b) for b in self.BOUNDS]
+        self.ref_bounds = self.REF_BOUNDS
         self.loglike_call_count = 0
         self.loglike_error_count = 0
         self.loglike_values = []

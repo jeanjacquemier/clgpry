@@ -1,4 +1,4 @@
-from clgpry.pipeline import ClusterLikelihoodPipeline
+from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
 import numpy as np
 import time
 import configparser
@@ -172,9 +172,13 @@ def exec_runner(
 
     print(f"INFO: runner sampler options: {options}")
     print(f"INFO: Bounds: {pipe.bounds}")
+    
+    # Use a module-level wrapper function for loglike that can be pickled
+    # (bound methods keep references to the whole pipeline including SWIG objects)
+    loglike_wrapper = make_loglike_wrapper(pipe)
 
     runner = Runner(
-        pipe.loglike, pipe.bounds, params=params_name,
+        loglike_wrapper, pipe.bounds, params=params_name,
         options=options, checkpoint=checkpoint, load_checkpoint="resume")
     status = "success"
     t_start = time.perf_counter()

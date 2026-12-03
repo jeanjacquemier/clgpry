@@ -16,6 +16,42 @@ from cosmosis.datablock import DataBlock, option_section
 from firecrown.connector.cosmosis.likelihood import FirecrownLikelihood
 
 
+# Global registry to hold pipeline instances for access after checkpoint reload
+_PIPELINE_REGISTRY = {}
+
+
+def make_loglike_wrapper(pipeline):
+    """Create a picklable loglike wrapper function.
+    
+    Returns a module-level function that can be pickled (unlike bound methods).
+    The pipeline instance is registered globally so the function can access it
+    after unpickling from a checkpoint.
+    
+    Args:
+        pipeline: The ClusterLikelihoodPipeline instance.
+        
+    Returns:
+        A picklable function that evaluates the likelihood.
+    """
+    try:
+        from mpi4py import MPI
+        rank = MPI.COMM_WORLD.Get_rank()
+    except (ImportError, AttributeError):
+        rank = 0
+    
+    def _module_level_loglike(params):
+        """Evaluate likelihood using the globally-registered pipeline."""
+        if rank not in _PIPELINE_REGISTRY:
+            raise RuntimeError(
+                f"Pipeline not found in registry for rank {rank}. "
+                "This may happen after checkpoint reload. "
+                "Ensure pipeline is properly initialized."
+            )
+        return _PIPELINE_REGISTRY[rank].loglike(params)
+    
+    return _module_level_loglike
+
+
 def _load_priors_from_ini(ini_path, verbose=False):
     """Load cosmological and firecrown parameters from priors INI file.
     
@@ -173,12 +209,21 @@ class ClusterLikelihoodPipeline:
         self.loglike_call_count = 0
         self.loglike_error_count = 0
         self.loglike_values = []
-
-
+        self.likelihood_source = likelihood_source
 
         self._setup_consistency()
         self._setup_camb(camb_options)
         self._setup_likelihood(likelihood_source, likelihood_options)
+        
+        # Register this pipeline instance so it can be accessed by module-level loglike function
+        
+        rank = 0
+        try:
+            from mpi4py import MPI
+            rank = MPI.COMM_WORLD.Get_rank()
+        except (ImportError, AttributeError):
+            pass
+        _PIPELINE_REGISTRY[rank] = self
 
     
     def get_param_names(self, use_latex=False, plot_safe=False):
@@ -431,5 +476,47 @@ class ClusterLikelihoodPipeline:
         params = np.array([0.22, 0.8]) + delta
         #params = np.array([0.22, 0.8, 3.33, 0.95, -0.023, 0.56, 0.0459, 0.0397]) + delta
         return self.loglike(params)
+
+    def __getstate__(self):
+        """Prepare object for pickling by excluding non-serializable SWIG objects.
+        
+        GPry's checkpoint mechanism uses pickle to serialize the likelihood callable
+        and its state. SWIG-wrapped C/Fortran libraries (CAMB, Consistency, Firecrown)
+        contain C pointers that cannot be pickled. This method excludes them.
+        
+        Returns:
+            Dictionary of picklable attributes.
+        """
+        print(f'DEBUG: __getstate__ called for pickling. Excluding SWIG modules and configs.')
+        state = self.__dict__.copy()
+        # Remove SWIG-wrapped module objects that cannot be pickled
+        state.pop('consistency_mod', None)
+        state.pop('camb_mod', None)
+        state.pop('likelihood_mod', None)
+        # Remove their configurations (they depend on the modules)
+        state.pop('cons_cfg', None)
+        state.pop('camb_cfg', None)
+        state.pop('likelihood_cfg', None)
+        # Remove Firecrown/CosmoSIS DataBlock objects (contain SWIG pointers)
+        state.pop('firecrown_likelihood', None)
+        return state
+
+    def __setstate__(self, state):
+        """Restore object after unpickling and reinitialize SWIG modules.
+        
+        After unpickling, the SWIG module references and configurations must be
+        recreated because they were excluded during pickling. This method
+        reconstructs them from the stored configuration paths.
+        
+        Args:
+            state: Dictionary of attributes from __getstate__.
+        """
+        print(f'DEBUG: __setstate__ called for unpickling. Restoring SWIG modules and configs.')
+        self.__dict__.update(state)
+        # Reinitialize the SWIG modules from stored paths and configurations
+        self._setup_consistency()
+        self._setup_camb(None)
+        self._setup_likelihood(self.likelihood_source, None)
+
 
 

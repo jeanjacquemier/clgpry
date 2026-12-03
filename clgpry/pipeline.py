@@ -535,7 +535,6 @@ class ClusterLikelihoodPipeline:
         Args:
             state: Dictionary of attributes from __getstate__.
         """
-        print(f'DEBUG: __setstate__ called for unpickling. Restoring SWIG modules and configs.')
         self.__dict__.update(state)
         # Reinitialize the SWIG modules from stored paths and configurations
         self._setup_consistency()

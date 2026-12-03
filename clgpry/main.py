@@ -57,6 +57,11 @@ def _run():
         action="store_true",
         help="Run a test of the likelihood evaluation without executing the full pipeline",
     )
+    parser.add_argument(
+        "--camb-verbose",
+        action="store_true",
+        help="Enable verbose output from CAMB (default: False)",
+    )
 
 
     args = parser.parse_args()
@@ -90,7 +95,8 @@ def _run():
         likelihood_source=likelihood_source_abs, 
         is_main=is_main,
         checkpoint=args.checkpoint, 
-        test_only=args.test_only
+        test_only=args.test_only,
+        camb_verbose=args.camb_verbose
     )
     if is_main:
         write_benchmark_file("./", args, size, status, wall_time, pipe)

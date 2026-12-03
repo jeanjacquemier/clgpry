@@ -119,25 +119,18 @@ def _load_priors_from_ini(ini_path, verbose=False):
         else:
             ref_bounds.append(None)
 
-    print(f'INFO: ref_bounds extracted: {ref_bounds}')
 
     assert len(bounds) == len(ref_bounds), "Mismatch between number of bounds and reference bounds."
     assert len(bounds) > 1, "At least two parameters need to be NOT fixed."
 
     if verbose:
-        print('\n========== Default Cosmological parameters values ===========')
-        for key, value in default_cosmo.items():
-            print(key, value)    
-        print('\n========== Default Firecrown number counts parameters values ===========')
-        for key, value in default_fc.items():
-            print(key, value)    
         print('\n========== GPRy Bounds ===========')
         print(f'There are {len(bounds)} bounds defined:')
         for param, bound in zip(param_names, bounds):
-            print(param, bound)
+            print(f'INFO: {param} = {bound}')
         print('\n========== Reference Bounds ===========')
-        for param_name, ref_bound in ref_bounds.items():
-            print(f"{param_name}: {ref_bound}")
+        for param_name, ref_bound in zip(param_names, ref_bounds):
+            print(f"INFO: {param_name}: {ref_bound}")
 
         
         
@@ -232,7 +225,8 @@ class ClusterLikelihoodPipeline:
         self.verbose = verbose
 
         # Load parameters from priors file
-        self.DEFAULT_COSMO, self.DEFAULT_FC, self.BOUNDS, self.PARAM_NAMES, self.REF_BOUNDS = _load_priors_from_ini(priors_path)
+        self.DEFAULT_COSMO, self.DEFAULT_FC, self.BOUNDS, self.PARAM_NAMES, self.REF_BOUNDS = \
+        _load_priors_from_ini(priors_path, verbose)
 
         self.bounds = [list(b) for b in self.BOUNDS]
         self.ref_bounds = self.REF_BOUNDS

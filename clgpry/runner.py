@@ -1,3 +1,5 @@
+from requests import options
+
 from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
 import numpy as np
 import time
@@ -116,7 +118,7 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
             # Strip trailing commas and whitespace that might be in the INI file
             max_initial_str = config.get("grpy", "max_initial").strip().rstrip(",")
             options["max_initial"] = int(max_initial_str)
-    
+
         if config.has_option("grpy", "max_total"):
             # Strip trailing commas and whitespace that might be in the INI file
             max_total_str = config.get("grpy", "max_total").strip().rstrip(",")
@@ -133,6 +135,7 @@ def exec_runner(
     is_main: bool,
     checkpoint: str,
     test_only: bool,
+    camb_verbose: bool = False
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
     Args:
@@ -143,6 +146,7 @@ def exec_runner(
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
+        camb_verbose: Boolean indicating if CAMB verbosity should be enabled (default: False).
     Returns:
         runner: Instance of the GPry Runner.
         pipe: Instance of the ClusterLikelihoodPipeline.
@@ -154,31 +158,31 @@ def exec_runner(
     # Every rank builds its own pipeline: each process evaluates the
     # likelihood for the points it is assigned, so each needs its own
     # Consistency/CAMB/Firecrown instances. Only rank 0 should be chatty.
+    print(f'DEBUG exec_runner is_main={is_main}, checkpoint={checkpoint}, test_only={test_only}')
+
     pipe = ClusterLikelihoodPipeline(
         std_path=std_path,
         priors_path=priors_path,
         likelihood_source=likelihood_source,
-        camb_options=dict(verbose=is_main),
-        verbose=False,
+        camb_options=dict(verbose=camb_verbose),  # Disable CAMB verbosity for all ranks
+        verbose=is_main,
     )
 
-    params_name = pipe.get_param_names(use_latex=False, plot_safe=True)
-    print(f"INFO: {len(params_name)} parameters NOT fixed: {params_name}")  
-
-    # Load sampler options from the INI file
     options = _load_sampler_option_form_ini(sampler_path)
-    print(f"INFO: Loaded sampler options: {options}")
-    print(f"INFO: runner checkpoint: {checkpoint}")
 
-    print(f"INFO: runner sampler options: {options}")
-    print(f"INFO: Bounds: {pipe.bounds}")
-    print(f"INFO: Reference Bounds: {pipe.ref_bounds}")
+    if is_main:
+    # Load sampler options from the INI file
+        print(f"INFO: Loaded sampler options: {options}")
+        print(f"INFO: runner checkpoint: {checkpoint}")
+
+    
+    options = _load_sampler_option_form_ini(sampler_path)
+    params_name = pipe.get_param_names(use_latex=False, plot_safe=True)
     
     # Use a module-level wrapper function for loglike that can be pickled
     # (bound methods keep references to the whole pipeline including SWIG objects)
     loglike_wrapper = make_loglike_wrapper(pipe)
 
-    
     runner = Runner(
         loglike_wrapper, pipe.bounds, 
         ref_bounds=pipe.ref_bounds,  # Example reference bounds; adjust as needed

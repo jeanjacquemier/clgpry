@@ -114,10 +114,14 @@ def _load_priors_from_ini(ini_path, verbose=False):
             if len(parts) == 2:
                 ref_bounds.append([float(parts[0]), float(parts[1])])
             else:
-                ref_bounds.append(None)
+                print(f'ERROR: {param_name} -> ref_bounds must have exactly two values (min max).')
+                sys.exit(1)
         else:
             ref_bounds.append(None)
-    
+
+    print(f'INFO: ref_bounds extracted: {ref_bounds}')
+
+    assert len(bounds) == len(ref_bounds), "Mismatch between number of bounds and reference bounds."
     assert len(bounds) > 1, "At least two parameters need to be NOT fixed."
 
     if verbose:

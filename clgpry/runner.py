@@ -135,7 +135,7 @@ def exec_runner(
     is_main: bool,
     checkpoint: str,
     test_only: bool,
-    camb_verbose: bool = False
+    modules_verbose: bool = False
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
     Args:
@@ -146,7 +146,7 @@ def exec_runner(
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
-        camb_verbose: Boolean indicating if CAMB verbosity should be enabled (default: False).
+        modules_verbose: Boolean indicating if module verbosity should be enabled (default: False).
     Returns:
         runner: Instance of the GPry Runner.
         pipe: Instance of the ClusterLikelihoodPipeline.
@@ -158,14 +158,13 @@ def exec_runner(
     # Every rank builds its own pipeline: each process evaluates the
     # likelihood for the points it is assigned, so each needs its own
     # Consistency/CAMB/Firecrown instances. Only rank 0 should be chatty.
-    print(f'DEBUG exec_runner is_main={is_main}, checkpoint={checkpoint}, test_only={test_only}')
 
     pipe = ClusterLikelihoodPipeline(
         std_path=std_path,
         priors_path=priors_path,
         likelihood_source=likelihood_source,
-        camb_options=dict(verbose=camb_verbose),  # Disable CAMB verbosity for all ranks
-        verbose=is_main,
+        camb_options=dict(verbose=modules_verbose),  # Disable CAMB verbosity for all ranks
+        verbose=is_main, modules_verbose=modules_verbose
     )
 
     options = _load_sampler_option_form_ini(sampler_path)

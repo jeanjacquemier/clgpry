@@ -210,7 +210,7 @@ class ClusterLikelihoodPipeline:
                  priors_path,
                  likelihood_source,
                  camb_options=None, likelihood_options=None,
-                 verbose=False):
+                 verbose=False, modules_verbose=False):
         """Initialize the pipeline modules and likelihood configuration.
 
         Args:
@@ -220,6 +220,7 @@ class ClusterLikelihoodPipeline:
             likelihood_options: Optional Firecrown likelihood configuration
                 overrides.
             verbose: Whether to print progress during evaluations.
+            modules_verbose: Whether to print verbose output from the modules.
         """
         self.std_path = os.path.expanduser(std_path)
         self.verbose = verbose
@@ -234,6 +235,7 @@ class ClusterLikelihoodPipeline:
         self.loglike_error_count = 0
         self.loglike_values = []
         self.likelihood_source = likelihood_source
+        self.modules_verbose = modules_verbose
 
         self._setup_consistency()
         self._setup_camb(camb_options)
@@ -322,7 +324,7 @@ class ClusterLikelihoodPipeline:
             "utility/consistency/consistency_interface.py",
             "consistency_interface")
         opts = DataBlock()
-        opts[option_section, "verbose"] = self.verbose
+        opts[option_section, "verbose"] = self.modules_verbose
         self.cons_cfg = self.consistency_mod.setup(opts)
 
     def _setup_camb(self, camb_options=None):
@@ -336,8 +338,9 @@ class ClusterLikelihoodPipeline:
             "boltzmann/camb/camb_interface.py", "camb_interface")
         defaults = dict(mode="all", lmax=2500, feedback=0,
                         zmin=0.0, zmax=10.0, nz=100,
-                        kmin=1e-4, kmax=10.0, nk=1000, verbose=True)
+                        kmin=1e-4, kmax=10.0, nk=1000, verbose=False)
         defaults.update(camb_options or {})
+
         opts = DataBlock()
         for k, v in defaults.items():
             opts[option_section, k] = v
@@ -437,8 +440,6 @@ class ClusterLikelihoodPipeline:
             ("Likelihood",  lambda: self.firecrown_likelihood.execute(block)),
         ]
         for name, stage in stages:
-            if self.verbose:
-                print(f"-------< Stage {name} >--------------")
             if stage() != 0:
                 raise RuntimeError(f"Stage {name} failed")
         return block["likelihoods", "firecrown_like"]
@@ -511,7 +512,6 @@ class ClusterLikelihoodPipeline:
         Returns:
             Dictionary of picklable attributes.
         """
-        print(f'DEBUG: __getstate__ called for pickling. Excluding SWIG modules and configs.')
         state = self.__dict__.copy()
         # Remove SWIG-wrapped module objects that cannot be pickled
         state.pop('consistency_mod', None)

@@ -71,13 +71,15 @@ Le critère CorrectCounter (souvent celui par défaut) fonctionne différemment.
 
 
 
-# <span style="color:green"> <strong> Benchmark results:</strong></span> 
+# <span style="color:white"> <strong> Benchmark results:</strong></span> 
 
 
-# job 65619261 
-# Directory 20261203_111252
+# <span style="color:green"> <strong> job  65619261 
+</strong> </span>
 
-# Slurm directive
+## Directory 20261203_111252
+
+## Slurm directive
 - SBATCH --time=20:00:00
 - SBATCH --ntasks=8
 - SBATCH --cpus-per-task=1
@@ -108,10 +110,7 @@ Note:  (indicates that your Slurm job ran for 5 hours, 57 minutes, and 54 second
 - 6 hours for 9992 truth evals and only 501 finite
 - ~501 finite evals / 9992 thruth eval. -> 1/20
 
-
 ### Convergence
-![alt text](image.png)
-![alt text](image-1.png)
 
 
 ## Proposed solutions:
@@ -119,22 +118,13 @@ Note:  (indicates that your Slurm job ran for 5 hours, 57 minutes, and 54 second
 2/ incerease n_points_per_acq and the number of MPI preocess to speedup the process
 3/ Modify the convergence criteria pass to the Runner and so not use the default ones.
 
+------
+------
 
+# <span style="color:green"> <strong> job  65614658 
+</strong> </span>
 
-# job  65614658
-# Directory  20261203_090207
-
-# Slurm directive
-- SBATCH --job-name=4_ref_bounds
-- SBATCH --time=02:00:00
-- SBATCH --ntasks=4
-- SBATCH --partition=lsst
-- SBATCH --cpus-per-task=1
-- SBATCH --mem-per-cpu=500      
-- SBATCH --output=slurm-%j.out
-- SBATCH --error=slurm-%j.err
-
-
+## Directory:  20261203_090207
 
 ## <span style="color:cyan"> <strong>Priors: 4 free parameters & 4 ref bounds </strong> </span>
 
@@ -152,27 +142,14 @@ Note:  (indicates that your Slurm job ran for 5 hours, 57 minutes, and 54 second
 ### ✅ 2/ converged Yes
 ![alt text](image-2.png)
 
-### Convergence
-
-![alt text](image-3.png)
-![alt text](image-4.png)
 
 
+------
+------
+# <span style="color:green"> <strong> job  65614658 
+</strong> </span>
 
-# job  65586096
-# Directory 20261203_065900 
-
-# Slurm directive
-- SBATCH --job-name=8_param_2
-- SBATCH --time=24:00:00
-- SBATCH --ntasks=8
-- SBATCH --partition=hpc,lsst
-- SBATCH --cpus-per-task=1
-- SBATCH --mem-per-cpu=500      # ~80 Go au total ; ajustez selon vos besoins
-- SBATCH --output=slurm-%j.out
-- SBATCH --error=slurm-%j.err
-
-
+## Directory 20261203_065900 
 
 ## <span style="color:cyan"> <strong>Priors: 8 free parameters & 0 ref bounds </strong> </span>
 
@@ -209,8 +186,14 @@ No Convergence info in output file
 
 
 
-# job  TEMPLATE
-# Directory 
+
+------
+------
+
+
+# <span style="color:green"> <strong> job  65770659 + 65856391 
+</strong> </span>
+# Directory 20261204_120701
 
 # Slurm directive
 
@@ -240,6 +223,33 @@ No Convergence info in output file
 ### Convergence
 
 
+
+# job  TEMPLATE
+# Directory 
+
+
+## <span style="color:cyan"> <strong>Priors: ? free parameters & ? ref bounds </strong> </span>
+
+### [cosmological_parameters]
+
+### [firecrown_number_counts]
+
+
+## Sampler
+[grpy]
+
+
+## Job Wall-clock time:
+
+
+## Results
+
+### ✅ 1/ The fisrt step is passed YES/NO]-
+
+### 🔴 2/ converged YES/NO
+
+
+### Convergence
+
+
 ## Proposed solutions:
-
-

@@ -1,10 +1,10 @@
 #!/usr/bin/bash
-#SBATCH --job-name=1_gpry
-#SBATCH --time=02:00:00
-#SBATCH --ntasks=3
-#SBATCH --partition=lsst
+#SBATCH --job-name=8_ref_bounds
+#SBATCH --time=24:00:00
+#SBATCH --ntasks=8
+#SBATCH --partition=hpc,lsst
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=50      # 8 Go au total
+#SBATCH --mem-per-cpu=1000      # ~8 Go au total ; ajustez selon vos besoins
 #SBATCH --output=slurm-%j.out
 #SBATCH --error=slurm-%j.err
 
@@ -19,8 +19,6 @@ export HDF5_DO_MPI_FILE_SYNC=0
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
-
-module load openmpi
 
 echo "---> Allocation : ${SLURM_NTASKS} tâches, nœuds : ${SLURM_JOB_NODELIST}"
 
@@ -44,8 +42,7 @@ if [[ ! -d "$STDPATH" ]]; then
     exit 1
 fi
 
-#srun -n "${SLURM_NTASKS}" bash -c 'echo "$(hostname) : $(lscpu | grep "Model name" | cut -d: -f2 | xargs)"' | sort | uniq -c
-mpirun --bind-to none -np ${SLURM_NTASKS}   python -m mpi4py \
+srun  -n ${SLURM_NTASKS}   python -m mpi4py \
     "$(which clgpry-run)"  --priors-path ${PRIOR_PATH} \
      --std-path  ${STDPATH} \
     --likelihood-source ${LIKE_PATH} \

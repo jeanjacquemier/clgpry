@@ -8,6 +8,7 @@
 #SBATCH --output=slurm-%j.out
 #SBATCH --error=slurm-%j.err
 
+
 set -eo pipefail
 
 echo "---> conda activate firecrown_clp"
@@ -42,10 +43,11 @@ if [[ ! -d "$STDPATH" ]]; then
     exit 1
 fi
 
-srun  -n ${SLURM_NTASKS}   python -m mpi4py \
+echo "SLURM_NTASKS = ${SLURM_NTASKS}"
+
+mpirun -n ${SLURM_NTASKS} python -m mpi4py  \
     "$(which clgpry-run)"  --priors-path ${PRIOR_PATH} \
      --std-path  ${STDPATH} \
-    --likelihood-source ${LIKE_PATH} \
-    --data-sacc-path ${DATA_SACC_PATH} \
-    --sampler-ini ${SAMPLER_PATH}
-
+     --likelihood-source ${LIKE_PATH} \
+     --data-sacc-path ${DATA_SACC_PATH} \
+     --sampler-ini ${SAMPLER_PATH}

@@ -1,19 +1,22 @@
+# Pipeline
+![Cluster pipeline](Plots/cluster_pipeline.png)
+
 # Benchmark Results
 
-| Job ID | Directory | Free parameters | Ref. bounds | Slurm time limit | Wall-clock (per process) | Core-walltime | Cosmosis Core-Walltime | Initial sampling | Finite evaluations | Convergence | Comments |
-|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|
-| 65614658 | `20261203_065900` | 8 | 0 | — | 24h limit exceeded | | | ✅ 100/100 (~18h28) | 100 / 87568 (~0.15%) | 🔴 No | Job killed after exceeding Slurm time limit |
-| 65619261 | `20261203_111252` | 8 | 4 | 20h | 05:57:54 | | | ✅ 24/25 (~1h22) | 501 / 9992 (~5%) | 🔴 No | Max. truth evaluations reached (10,000) |
-| 65614658 | `20261203_090207` | 4 | 4 | — | 00:10:36 | 42m24 | | ✅ Passed | — | ✅ Yes | Default sampler configuration |
-| 65770659 + 65856391 | 20261204_120701 | 8 | 8 | 24h | ~13h10 | 04d08h | 51(process)*48h -> ~102 days| ✅ Passed | — | ✅ Yes | Successful convergence |
+| Job ID | Directory | Input data | Free parameters | Ref. bounds | Slurm time limit | Wall-clock (per process) | Core-walltime | CLPipe Core-Walltime | Initial sampling | Finite evaluations | Convergence | Acquisition | échantillonage | Comments |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|---:|---|---|---|---|
+| 65586096 | `20261203_065900` | use_cluster_counts & use_mean_deltasigma  | 8 | 0 | 24h | 24h limit exceeded | | | ✅ 100/100 (~18h28) | 100 / 87568 (~0.15%) | 🔴 No | NORA | Nested | Job killed after exceeding Slurm time limit |
+| 65619261 | `20261203_111252` | use_cluster_counts & use_mean_deltasigma | 8 | 4 | 20h | 05:57:54 | | | ✅ 24/25 (~1h22) | 501 / 9992 (~5%) | 🔴 No | NORA | Nested | Max. truth evaluations reached (10,000) |
+| 65614658 | `20261203_090207` | use_cluster_counts & use_mean_deltasigma | 4 | 4 | 2h | 00:10:36 | 42m24 | | ✅ Passed | — | ✅ Yes | NORA | Nested |   Default sampler configuration |
+| 65770659 + 65856391 | 20261204_120701 | use_cluster_counts & use_mean_deltasigma | 8 | 8 | 24h | ~13h10 | 04d08h | 51(process)*48h -> ~102 days| ✅ Passed 3240 (1422 finite) of 10000 | — | ✅ Yes | NORA | Nested | Successful convergence |
 
 ## Benchmark configuration details
 
 | Job ID | `n_initial` | `max_initial` | `max_total` | MPI processes | Memory per CPU |
 |---|---:|---:|---:|---:|---:|
+| 65586096 | 100 | 40000 | 100000 | 8 | 500 MB |
 | 65619261 | 25 | 2500 | 10000 | 8 | 500 MB |
-| 65614658 (`090207`) | Default | Default | Default | — | — |
-| 65614658 (`065900`) | 100 | 40000 | 100000 | — | — |
+| 65614658 | Default | Default | Default | 4 | 500 MB |
 | 65770659 + 65856391 | 25 | 2500 | 10000 | 8 | 1000 MB |
 
 ### Priors
@@ -30,6 +33,11 @@
 | 8 free parameters, 0 reference bounds | Very expensive initial sampling; only 0.15% finite evaluations |
 | 8 free parameters, 4 reference bounds | Initial sampling successful, but convergence not reached within 10,000 evaluations |
 | 8 free parameters, 8 reference bounds | Successful convergence |
+
+# Parameters estimation:
+## 20261204_120701
+![20261204_120701 params](Plots/20261204_120701/without_training.png)
+![20261204_120701 params](Plots/20261204_120701/with_training.png)
 
 
 ## Convergence
@@ -50,6 +58,3 @@
 5. Investigate alternative convergence criteria.
 
 
-# Parameters estimation:
-## 20261204_120701
-![20261204_120701 params](Plots/20261204_120701/params_estimation.png)

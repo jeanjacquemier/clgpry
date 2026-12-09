@@ -1,6 +1,5 @@
 import argparse
 import os
-import shutil
 import sys
 import traceback
 from datetime import datetime
@@ -38,7 +37,7 @@ def _run():
         "--sampler-ini",
         type=str,
         help="Path or source identifier for sampler.ini configuration",
-        required=True,   
+        required=True,
     )
     parser.add_argument(
         "--checkpoint",
@@ -69,7 +68,6 @@ def _run():
         help="Enable verbose output from the modules (default: False)",
     )
 
-
     args = parser.parse_args()
 
     try:
@@ -84,6 +82,7 @@ def _run():
     if args.random_seed is not None:
         # Set the random seed for reproducibility
         import numpy as np
+
         np.random.seed(args.random_seed)
 
     # Create a timestamped output folder (same name on all ranks) and run
@@ -101,14 +100,14 @@ def _run():
 
     runner, pipe, status, wall_time = exec_runner(
         std_path=args.std_path,
-        priors_path=priors_abs, 
+        priors_path=priors_abs,
         sampler_path=sampler_source_abs,
-        likelihood_source=likelihood_source_abs, 
+        likelihood_source=likelihood_source_abs,
         is_main=is_main,
-        checkpoint=args.checkpoint, 
+        checkpoint=args.checkpoint,
         test_only=args.test_only,
         random_seed=args.random_seed,
-        modules_verbose=args.module_verbose
+        modules_verbose=args.module_verbose,
     )
     if is_main:
         write_benchmark_file("./", args, size, status, wall_time, pipe)
@@ -122,7 +121,6 @@ def _run():
     # it must be called by ALL ranks, otherwise rank 0 waits forever for the
     # others, which are already blocked in the final Barrier. The plot_*
     # methods do nothing on non-root ranks, so they are safe to call everywhere.
-    
 
     if not args.test_only:
         for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
@@ -163,4 +161,3 @@ def _abort_all():
 
 if __name__ == "__main__":
     main()
-

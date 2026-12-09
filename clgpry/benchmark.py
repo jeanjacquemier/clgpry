@@ -27,8 +27,8 @@ def write_benchmark_file(run_dir, args, n_mpi, status, run_wall_time, pipe):
         "priors_file": os.path.basename(args.priors_path),
         "priors_content": priors_content,
         "mpi_processes": n_mpi,
-        #"loglike_calls_success": pipe.loglike_call_count,
-        #"loglike_calls_error": pipe.loglike_error_count,
+        # "loglike_calls_success": pipe.loglike_call_count,
+        # "loglike_calls_error": pipe.loglike_error_count,
         "host": {
             "hostname": socket.gethostname(),
             "platform": platform.platform(),

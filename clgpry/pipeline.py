@@ -15,30 +15,30 @@ import numpy as np
 from cosmosis.datablock import DataBlock, option_section
 from firecrown.connector.cosmosis.likelihood import FirecrownLikelihood
 
-
 # Global registry to hold pipeline instances for access after checkpoint reload
 _PIPELINE_REGISTRY = {}
 
 
 def make_loglike_wrapper(pipeline):
     """Create a picklable loglike wrapper function.
-    
+
     Returns a module-level function that can be pickled (unlike bound methods).
     The pipeline instance is registered globally so the function can access it
     after unpickling from a checkpoint.
-    
+
     Args:
         pipeline: The ClusterLikelihoodPipeline instance.
-        
+
     Returns:
         A picklable function that evaluates the likelihood.
     """
     try:
         from mpi4py import MPI
+
         rank = MPI.COMM_WORLD.Get_rank()
     except (ImportError, AttributeError):
         rank = 0
-    
+
     def _module_level_loglike(params):
         """Evaluate likelihood using the globally-registered pipeline."""
         if rank not in _PIPELINE_REGISTRY:
@@ -48,17 +48,17 @@ def make_loglike_wrapper(pipeline):
                 "Ensure pipeline is properly initialized."
             )
         return _PIPELINE_REGISTRY[rank].loglike(params)
-    
+
     return _module_level_loglike
 
 
 def _load_priors_from_ini(ini_path, verbose=False):
     """Load cosmological and firecrown parameters from priors INI file.
-    
+
     Args:
         ini_path: Path to the priors INI file.
         verbose: Whether to print loaded parameters.
-    
+
     Returns:
         Tuple of (default_cosmo_dict, default_fc_dict, bounds_list, param_names_list, ref_bounds_dict)
         where ref_bounds_dict maps parameter names to [min, max] reference bounds, or None if not defined.
@@ -70,9 +70,8 @@ def _load_priors_from_ini(ini_path, verbose=False):
     default_fc = {}
     param_names = []
     bounds = []
-    ref_bounds = []  # List of [min, max] or None for each parameter    
+    ref_bounds = []  # List of [min, max] or None for each parameter
 
-    
     # Parse cosmological_parameters section
     if "cosmological_parameters" in config:
         for key, value in config["cosmological_parameters"].items():
@@ -88,7 +87,7 @@ def _load_priors_from_ini(ini_path, verbose=False):
                 default_cosmo[key] = float(parts[1])
                 param_names.append(("cosmological_parameters", key))
                 bounds.append([float(parts[0]), float(parts[2])])
-    
+
     # Parse firecrown_number_counts section
     if "firecrown_number_counts" in config:
         for key, value in config["firecrown_number_counts"].items():
@@ -104,7 +103,7 @@ def _load_priors_from_ini(ini_path, verbose=False):
                 default_fc[key] = float(parts[1])
                 param_names.append(("firecrown_number_counts", key))
                 bounds.append([float(parts[0]), float(parts[2])])
-    
+
     # Extract ref_bounds for sampled parameters
     for section_name, param_name in param_names:
         ref_bounds_key = f"{param_name}_ref_bounds"
@@ -114,27 +113,27 @@ def _load_priors_from_ini(ini_path, verbose=False):
             if len(parts) == 2:
                 ref_bounds.append([float(parts[0]), float(parts[1])])
             else:
-                print(f'ERROR: {param_name} -> ref_bounds must have exactly two values (min max).')
+                print(
+                    f"ERROR: {param_name} -> ref_bounds must have exactly two values (min max)."
+                )
                 sys.exit(1)
         else:
             ref_bounds.append(None)
 
-
-    assert len(bounds) == len(ref_bounds), "Mismatch between number of bounds and reference bounds."
+    assert len(bounds) == len(
+        ref_bounds
+    ), "Mismatch between number of bounds and reference bounds."
     assert len(bounds) > 1, "At least two parameters need to be NOT fixed."
 
     if verbose:
-        print('\n========== GPRy Bounds ===========')
-        print(f'There are {len(bounds)} bounds defined:')
+        print("\n========== GPRy Bounds ===========")
+        print(f"There are {len(bounds)} bounds defined:")
         for param, bound in zip(param_names, bounds):
-            print(f'INFO: {param} = {bound}')
-        print('\n========== Reference Bounds ===========')
+            print(f"INFO: {param} = {bound}")
+        print("\n========== Reference Bounds ===========")
         for param_name, ref_bound in zip(param_names, ref_bounds):
             print(f"INFO: {param_name}: {ref_bound}")
 
-        
-        
-    
     return default_cosmo, default_fc, bounds, param_names, ref_bounds
 
 
@@ -154,7 +153,6 @@ class ClusterLikelihoodPipeline:
 
     CP = "cosmological_parameters"
     FNC = "firecrown_number_counts"
-
 
     # LaTeX labels for parameter names
     LATEX_LABELS = {
@@ -203,14 +201,17 @@ class ClusterLikelihoodPipeline:
         "completeness_a_logm_piv": r"a_{logM}^{piv}",
         "completeness_b_logm_piv": r"b_{logM}^{piv}",
     }
-   
 
-    def __init__(self,
-                 std_path,
-                 priors_path,
-                 likelihood_source,
-                 camb_options=None, likelihood_options=None,
-                 verbose=False, modules_verbose=False):
+    def __init__(
+        self,
+        std_path,
+        priors_path,
+        likelihood_source,
+        camb_options=None,
+        likelihood_options=None,
+        verbose=False,
+        modules_verbose=False,
+    ):
         """Initialize the pipeline modules and likelihood configuration.
 
         Args:
@@ -226,8 +227,13 @@ class ClusterLikelihoodPipeline:
         self.verbose = verbose
 
         # Load parameters from priors file
-        self.DEFAULT_COSMO, self.DEFAULT_FC, self.BOUNDS, self.PARAM_NAMES, self.REF_BOUNDS = \
-        _load_priors_from_ini(priors_path, verbose)
+        (
+            self.DEFAULT_COSMO,
+            self.DEFAULT_FC,
+            self.BOUNDS,
+            self.PARAM_NAMES,
+            self.REF_BOUNDS,
+        ) = _load_priors_from_ini(priors_path, verbose)
 
         self.bounds = [list(b) for b in self.BOUNDS]
         self.ref_bounds = self.REF_BOUNDS
@@ -240,28 +246,28 @@ class ClusterLikelihoodPipeline:
         self._setup_consistency()
         self._setup_camb(camb_options)
         self._setup_likelihood(likelihood_source, likelihood_options)
-        
+
         # Register this pipeline instance so it can be accessed by module-level loglike function
-        
+
         rank = 0
         try:
             from mpi4py import MPI
+
             rank = MPI.COMM_WORLD.Get_rank()
         except (ImportError, AttributeError):
             pass
         _PIPELINE_REGISTRY[rank] = self
 
-    
     def get_param_names(self, use_latex=False, plot_safe=False):
         """Extract parameter names from PARAM_NAMES tuples.
-        
+
         Args:
             use_latex: If True, replace parameter names with LaTeX labels
                 (with $ delimiters for matplotlib).
             plot_safe: If True, replace parameter names with plot-safe labels
                 (LaTeX without $ delimiters, compatible with GPRy plot_mc).
                 Takes precedence over use_latex if both are True.
-        
+
         Returns:
             List of parameter names (second element of each PARAM_NAMES tuple).
             If use_latex=True, names are replaced with LaTeX labels formatted
@@ -269,34 +275,36 @@ class ClusterLikelihoodPipeline:
             If plot_safe=True, names are replaced with plot-safe labels
             compatible with GPRy: ['\\Omega_c', '\\sigma_8', ...]
             Otherwise, returns plain parameter names.
-            
+
         Example:
             >>> pipe = ClusterLikelihoodPipeline(...)
-            
+
             # Plain parameter names
             >>> names = pipe.get_param_names()
             >>> names
             ['omega_c', 'sigma_8', 'mass_distribution_mu0', ...]
-            
+
             # LaTeX labels for matplotlib
             >>> latex_names = pipe.get_param_names(use_latex=True)
             >>> latex_names
             ['$\\Omega_c$', '$\\sigma_8$', '$\\mu_0$', ...]
-            
+
             # Plot-safe labels for GPRy plot_mc
             >>> plot_names = pipe.get_param_names(plot_safe=True)
             >>> plot_names
             ['\\Omega_c', '\\sigma_8', '\\mu_0', ...]
         """
         param_names = [name for section, name in self.PARAM_NAMES]
-        
+
         if plot_safe:
             param_names = [
-                ClusterLikelihoodPipeline.PLOT_LABELS.get(name, name) for name in param_names
+                ClusterLikelihoodPipeline.PLOT_LABELS.get(name, name)
+                for name in param_names
             ]
         elif use_latex:
             param_names = [
-                ClusterLikelihoodPipeline.LATEX_LABELS.get(name, name) for name in param_names
+                ClusterLikelihoodPipeline.LATEX_LABELS.get(name, name)
+                for name in param_names
             ]
         return param_names
 
@@ -312,7 +320,7 @@ class ClusterLikelihoodPipeline:
             The loaded Python module.
         """
         path = os.path.join(self.std_path, relpath)
-        sys.path.insert(0, os.path.dirname(path))   # for sibling imports
+        sys.path.insert(0, os.path.dirname(path))  # for sibling imports
         spec = importlib.util.spec_from_file_location(name, path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
@@ -321,8 +329,8 @@ class ClusterLikelihoodPipeline:
     def _setup_consistency(self):
         """Load and configure the CosmoSIS consistency module."""
         self.consistency_mod = self._load_module(
-            "utility/consistency/consistency_interface.py",
-            "consistency_interface")
+            "utility/consistency/consistency_interface.py", "consistency_interface"
+        )
         opts = DataBlock()
         opts[option_section, "verbose"] = self.modules_verbose
         self.cons_cfg = self.consistency_mod.setup(opts)
@@ -335,10 +343,20 @@ class ClusterLikelihoodPipeline:
                 pipeline defaults.
         """
         self.camb_mod = self._load_module(
-            "boltzmann/camb/camb_interface.py", "camb_interface")
-        defaults = dict(mode="all", lmax=2500, feedback=0,
-                        zmin=0.0, zmax=10.0, nz=100,
-                        kmin=1e-4, kmax=10.0, nk=1000, verbose=False)
+            "boltzmann/camb/camb_interface.py", "camb_interface"
+        )
+        defaults = dict(
+            mode="all",
+            lmax=2500,
+            feedback=0,
+            zmin=0.0,
+            zmax=10.0,
+            nz=100,
+            kmin=1e-4,
+            kmax=10.0,
+            nk=1000,
+            verbose=False,
+        )
         defaults.update(camb_options or {})
 
         opts = DataBlock()
@@ -401,8 +419,9 @@ class ClusterLikelihoodPipeline:
             ValueError: If the vector length does not match ``PARAM_NAMES``.
         """
         if len(params) != len(self.PARAM_NAMES):
-            raise ValueError(f"expected {len(self.PARAM_NAMES)} parameters, "
-                             f"got {len(params)}")
+            raise ValueError(
+                f"expected {len(self.PARAM_NAMES)} parameters, " f"got {len(params)}"
+            )
         cosmo, fc = {}, {}
         for (section, name), value in zip(self.PARAM_NAMES, params):
             (cosmo if section == self.CP else fc)[name] = float(value)
@@ -417,8 +436,7 @@ class ClusterLikelihoodPipeline:
         Raises:
             ValueError: If a checked value is outside or exactly on its bounds.
         """
-        for (section, name), p, (lo, hi) in zip(self.PARAM_NAMES, params,
-                                                self.bounds):
+        for (section, name), p, (lo, hi) in zip(self.PARAM_NAMES, params, self.bounds):
             if not (lo < p < hi):
                 raise ValueError(f"{name}={p} outside ({lo}, {hi})")
 
@@ -436,8 +454,8 @@ class ClusterLikelihoodPipeline:
         """
         stages = [
             ("Consistency", lambda: self.consistency_mod.execute(block, self.cons_cfg)),
-            ("CAMB",        lambda: self.camb_mod.execute(block, self.camb_cfg)),
-            ("Likelihood",  lambda: self.firecrown_likelihood.execute(block)),
+            ("CAMB", lambda: self.camb_mod.execute(block, self.camb_cfg)),
+            ("Likelihood", lambda: self.firecrown_likelihood.execute(block)),
         ]
         for name, stage in stages:
             if stage() != 0:
@@ -467,28 +485,26 @@ class ClusterLikelihoodPipeline:
         self.loglike_values.append(value)
         return value
 
-
     def print_loglike_counter(self):
         """Display the counter of loglike evaluations and errors.
-        
+
         This method prints:
         - Number of successful loglike evaluations
         - Number of times loglike returned -inf due to ValueError
         - Total number of calls
-        
+
         Returns:
             tuple: (successful_calls, error_calls, total_calls)
         """
         total_calls = self.loglike_call_count + self.loglike_error_count
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("Pipeline Execution Summary:")
         print(f"  Total successful loglike calls:        {self.loglike_call_count}")
         print(f"  Loglike calls with ValueError (-inf):  {self.loglike_error_count}")
         print(f"  Total loglike calls:                   {total_calls}")
-        print("="*60 + "\n")
+        print("=" * 60 + "\n")
         return (self.loglike_call_count, self.loglike_error_count, total_calls)
 
-    
     def test(self, delta=0.0):
         """Evaluate the likelihood near the reference parameter values.
 
@@ -498,44 +514,51 @@ class ClusterLikelihoodPipeline:
         Returns:
             The log-likelihood returned by :meth:`loglike`.
         """
-        params = np.array([
-            self.DEFAULT_COSMO[name]
-            if section == self.CP
-            else self.DEFAULT_FC[name]
-            for section, name in self.PARAM_NAMES
-        ]) + delta
+        params = (
+            np.array(
+                [
+                    (
+                        self.DEFAULT_COSMO[name]
+                        if section == self.CP
+                        else self.DEFAULT_FC[name]
+                    )
+                    for section, name in self.PARAM_NAMES
+                ]
+            )
+            + delta
+        )
         return self.loglike(params)
 
     def __getstate__(self):
         """Prepare object for pickling by excluding non-serializable SWIG objects.
-        
+
         GPry's checkpoint mechanism uses pickle to serialize the likelihood callable
         and its state. SWIG-wrapped C/Fortran libraries (CAMB, Consistency, Firecrown)
         contain C pointers that cannot be pickled. This method excludes them.
-        
+
         Returns:
             Dictionary of picklable attributes.
         """
         state = self.__dict__.copy()
         # Remove SWIG-wrapped module objects that cannot be pickled
-        state.pop('consistency_mod', None)
-        state.pop('camb_mod', None)
-        state.pop('likelihood_mod', None)
+        state.pop("consistency_mod", None)
+        state.pop("camb_mod", None)
+        state.pop("likelihood_mod", None)
         # Remove their configurations (they depend on the modules)
-        state.pop('cons_cfg', None)
-        state.pop('camb_cfg', None)
-        state.pop('likelihood_cfg', None)
+        state.pop("cons_cfg", None)
+        state.pop("camb_cfg", None)
+        state.pop("likelihood_cfg", None)
         # Remove Firecrown/CosmoSIS DataBlock objects (contain SWIG pointers)
-        state.pop('firecrown_likelihood', None)
+        state.pop("firecrown_likelihood", None)
         return state
 
     def __setstate__(self, state):
         """Restore object after unpickling and reinitialize SWIG modules.
-        
+
         After unpickling, the SWIG module references and configurations must be
         recreated because they were excluded during pickling. This method
         reconstructs them from the stored configuration paths.
-        
+
         Args:
             state: Dictionary of attributes from __getstate__.
         """
@@ -544,6 +567,3 @@ class ClusterLikelihoodPipeline:
         self._setup_consistency()
         self._setup_camb(None)
         self._setup_likelihood(self.likelihood_source, None)
-
-
-

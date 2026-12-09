@@ -12,6 +12,7 @@ from .plot import save_loglike_histogram
 
 try:
     from mpi4py import MPI
+
     HAS_MPI = True
 except ImportError:
     HAS_MPI = False
@@ -82,18 +83,18 @@ runner = Runner(
 
 def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
     """Load sampler options from INI file, specifically n_initial and max_initial.
-    
+
     Reads the [grpy] section from the sampler INI configuration file and
     extracts the n_initial and max_initial parameters.
-    
+
     Args:
         sampler_ini_path: Path to the sampler configuration INI file.
-        
+
     Returns:
         dict: Dictionary containing 'n_initial' and 'max_initial' as integers.
               If either key is missing from the INI file, it will not be
               included in the returned dictionary.
-              
+
     Raises:
         FileNotFoundError: If the sampler INI file does not exist.
         configparser.Error: If there's an error reading the INI file.
@@ -104,16 +105,15 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
 
     config = configparser.ConfigParser()
     config.read(sampler_ini_path)
-    
 
     options = {}
-    
+
     if config.has_section("grpy"):
         if config.has_option("grpy", "n_initial"):
             # Strip trailing commas and whitespace that might be in the INI file
             n_initial_str = config.get("grpy", "n_initial").strip().rstrip(",")
             options["n_initial"] = int(n_initial_str)
-            
+
         if config.has_option("grpy", "max_initial"):
             # Strip trailing commas and whitespace that might be in the INI file
             max_initial_str = config.get("grpy", "max_initial").strip().rstrip(",")
@@ -136,7 +136,7 @@ def exec_runner(
     checkpoint: str,
     test_only: bool,
     random_seed: int = None,
-    modules_verbose: bool = False
+    modules_verbose: bool = False,
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
     Args:
@@ -165,32 +165,38 @@ def exec_runner(
         std_path=std_path,
         priors_path=priors_path,
         likelihood_source=likelihood_source,
-        camb_options=dict(verbose=modules_verbose),  # Disable CAMB verbosity for all ranks
-        verbose=is_main, modules_verbose=modules_verbose
+        camb_options=dict(
+            verbose=modules_verbose
+        ),  # Disable CAMB verbosity for all ranks
+        verbose=is_main,
+        modules_verbose=modules_verbose,
     )
 
     options = _load_sampler_option_form_ini(sampler_path)
 
     if is_main:
-    # Load sampler options from the INI file
+        # Load sampler options from the INI file
         print(f"INFO: Loaded sampler options: {options}")
         print(f"INFO: runner checkpoint: {checkpoint}")
 
-    
     options = _load_sampler_option_form_ini(sampler_path)
     params_name = pipe.get_param_names(use_latex=False, plot_safe=True)
-    
+
     # Use a module-level wrapper function for loglike that can be pickled
     # (bound methods keep references to the whole pipeline including SWIG objects)
     loglike_wrapper = make_loglike_wrapper(pipe)
 
     print(f"INFO: GPRy runner seed: {random_seed}")
     runner = Runner(
-        loglike_wrapper, pipe.bounds, 
+        loglike_wrapper,
+        pipe.bounds,
         ref_bounds=pipe.ref_bounds,  # Example reference bounds; adjust as needed
         params=params_name,
         seed=random_seed,
-        options=options, checkpoint=checkpoint, load_checkpoint="resume")
+        options=options,
+        checkpoint=checkpoint,
+        load_checkpoint="resume",
+    )
     status = "success"
     t_start = time.perf_counter()
     try:
@@ -204,26 +210,26 @@ def exec_runner(
         print(f"GPry Runner error: {e!r}")
     finally:
         wall_time = time.perf_counter() - t_start
-        
+
         # Gather loglike_values from all MPI processes
         if HAS_MPI:
             comm = MPI.COMM_WORLD
             rank = comm.Get_rank()
             size = comm.Get_size()
-            
+
             # Convert local values to numpy array
             local_values = np.array(pipe.loglike_values)
-            
+
             if size > 1:
                 # Gather arrays of potentially different lengths
                 # First, gather the sizes
                 local_size = len(local_values)
                 sizes = comm.gather(local_size, root=0)
-                
+
                 if rank == 0:
                     # Main process: prepare to receive data
                     all_values = []
-                    
+
                     # Receive from all processes
                     for src_rank in range(size):
                         if src_rank == 0:
@@ -231,7 +237,7 @@ def exec_runner(
                         else:
                             received = comm.recv(source=src_rank)
                             all_values.extend(received)
-                    
+
                     values_array = np.array(all_values)
                     pipe.print_loglike_counter()
                     with open("loglike_values.npy", "wb") as f:

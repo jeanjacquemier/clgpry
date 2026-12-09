@@ -18,6 +18,7 @@ def __getattr__(name):
     """Lazy import of ClusterLikelihoodPipeline to avoid requiring all dependencies."""
     if name == "ClusterLikelihoodPipeline":
         from .pipeline import ClusterLikelihoodPipeline
+
         return ClusterLikelihoodPipeline
     raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
 

@@ -35,6 +35,7 @@ environment first, then install this package:
 
 ```bash
 git clone https://github.com/jeanjacquemier/clgpry.git
+cd clgpry
 conda env update -f conda_env.yml 
 conda activate clgpry_env
 pip install .

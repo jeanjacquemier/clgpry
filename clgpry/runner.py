@@ -135,6 +135,7 @@ def exec_runner(
     is_main: bool,
     checkpoint: str,
     test_only: bool,
+    random_seed: int = None,
     modules_verbose: bool = False
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
@@ -146,6 +147,7 @@ def exec_runner(
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
+        random_seed: Optional integer seed for random number generation (default: None).
         modules_verbose: Boolean indicating if module verbosity should be enabled (default: False).
     Returns:
         runner: Instance of the GPry Runner.
@@ -182,10 +184,12 @@ def exec_runner(
     # (bound methods keep references to the whole pipeline including SWIG objects)
     loglike_wrapper = make_loglike_wrapper(pipe)
 
+    print(f"INFO: GPRy runner seed: {random_seed}")
     runner = Runner(
         loglike_wrapper, pipe.bounds, 
         ref_bounds=pipe.ref_bounds,  # Example reference bounds; adjust as needed
         params=params_name,
+        seed=random_seed,
         options=options, checkpoint=checkpoint, load_checkpoint="resume")
     status = "success"
     t_start = time.perf_counter()

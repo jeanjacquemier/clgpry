@@ -26,7 +26,7 @@ def _run():
         "--std-path",
         type=str,
         help="Path to the CosmoSIS standard library",
-        required=True,
+        default=os.environ.get("CSL_DIR", "/usr/local/cosmosis-standard"),
     )
     parser.add_argument(
         "--data-sacc-path",
@@ -53,6 +53,12 @@ def _run():
         help="Path or source identifier for Firecrown likelihood configuration",
     )
     parser.add_argument(
+        "--random-seed",
+        type=int,
+        default=None,
+        help="Optional integer seed for random number generation (default: None)",
+    )
+    parser.add_argument(
         "--test-only",
         action="store_true",
         help="Run a test of the likelihood evaluation without executing the full pipeline",
@@ -75,6 +81,11 @@ def _run():
         rank, size = 0, 1
     is_main = rank == 0
 
+    if args.random_seed is not None:
+        # Set the random seed for reproducibility
+        import numpy as np
+        np.random.seed(args.random_seed)
+
     # Create a timestamped output folder (same name on all ranks) and run
     # from inside it, so that images/, loglike_histogram.png and
     # loglike_values.npy all end up there. Done after the pipeline is built
@@ -96,6 +107,7 @@ def _run():
         is_main=is_main,
         checkpoint=args.checkpoint, 
         test_only=args.test_only,
+        random_seed=args.random_seed,
         modules_verbose=args.module_verbose
     )
     if is_main:

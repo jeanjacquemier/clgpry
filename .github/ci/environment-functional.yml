@@ -1,0 +1,16 @@
+name: clgpry-functional
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - numpy>=2.0
+  - scipy>=1.12
+  - matplotlib
+  - cosmosis
+  - lsstdesc-crow
+  - requests
+  - sacc
+  - pip:
+      - firecrown>=0.1
+      - gpry>=0.1

@@ -1,6 +1,6 @@
 [![Build and Check](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml)
 [![Coverage Status](https://github.com/jeanjacquemier/clgpry/branch/main/graph/badge.svg)](https://codecov.io/gh/LSSTDESC/clgpry)
-[![Documentation](https://github.com/jeanjacquemier/clgpry/actions/workflows/docs.yml/badge.svg)](https://clgpry.readthedocs.io/en/latest/)
+
 
 <p align="center">
 <img src="./docs/source/clgpry_logo.png" alt="drawing"" style="display: block; margin: auto; "/>
@@ -34,13 +34,16 @@ platform and the versions of CosmoSIS, Firecrown, and CROW you use. Set up that
 environment first, then install this package:
 
 ```bash
-python -m pip install -e .
-```
+conda env update -f conda_env.yml 
+conda activate clgpry_env
+pip install .
+conda env config vars set CSL_DIR=${CONDA_PREFIX}/cosmosis-standard-library
+conda deactivate
+conda activate clgpry_env
 
-For development tools:
-
-```bash
-python -m pip install -e ".[dev]"
+cd ${CONDA_PREFIX}
+source ${CONDA_PREFIX}/bin/cosmosis-configure
+cosmosis-build-standard-library main
 ```
 
 ## Configuration and data
@@ -48,7 +51,7 @@ python -m pip install -e ".[dev]"
 The default cosmological and Firecrown parameters and their sampling bounds
 are read from [`data/priors_file.ini`](data/priors_file.ini). In each section,
 a single numeric value fixes a parameter; three values (`minimum central
-maximum`) mark it as sampled and define its bounds. The pipeline preserves
+maximum`) mark it as sampled and define its bounds. Note: The central is not taking into account. We leave it to be compliant with cosmosis if the user want to compare cosmosis MCMC vs GPRy Gaussain Process Regressar. The pipeline preserves
 the order of sampled parameters as they appear in the INI sections.
 
 [`data/sampler_file.ini`](data/sampler_file.ini) is an example CosmoSIS sampler
@@ -122,8 +125,20 @@ Install the development extras and run the test suite with:
 
 ```bash
 python -m pip install -e ".[dev]"
-python -m pytest
+python -m pytest tests/units
 ```
+
+The functional integration check requires the scientific dependencies and a
+built CosmoSIS standard library. Set `CSL_DIR` to that library and run:
+
+```bash
+bash tests/functionals/functional.sh
+```
+
+By default, the functional script runs the sampler and verifies its corner
+plot. Set `CLGPRY_FUNCTIONAL_TEST_ONLY=true` to run a shorter likelihood
+integration check instead. GitHub Actions uses this smoke-test mode after the
+unit tests pass.
 
 ## License
 

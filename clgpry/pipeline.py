@@ -498,8 +498,12 @@ class ClusterLikelihoodPipeline:
         Returns:
             The log-likelihood returned by :meth:`loglike`.
         """
-        params = np.array([0.22, 0.8]) + delta
-        #params = np.array([0.22, 0.8, 3.33, 0.95, -0.023, 0.56, 0.0459, 0.0397]) + delta
+        params = np.array([
+            self.DEFAULT_COSMO[name]
+            if section == self.CP
+            else self.DEFAULT_FC[name]
+            for section, name in self.PARAM_NAMES
+        ]) + delta
         return self.loglike(params)
 
     def __getstate__(self):

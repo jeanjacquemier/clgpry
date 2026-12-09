@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Unit tests (Python 3.11)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest numpy matplotlib
+
+      - name: Run unit tests
+        run: python -m pytest -q tests/units
+
+  functional-test:
+    name: Functional smoke test
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLGPRY_FUNCTIONAL_TEST_ONLY: "true"
+      CLGPRY_FUNCTIONAL_OUTPUT_DIR: ${{ runner.temp }}/clgpry-functional
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create scientific Python environment
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          activate-environment: clgpry-functional
+          environment-file: .github/ci/environment-functional.yml
+          use-mamba: true
+
+      - name: Install clgpry
+        shell: bash -l {0}
+        run: python -m pip install --no-deps -e .
+
+      - name: Build CosmoSIS standard library
+        shell: bash -l {0}
+        run: |
+          source "${CONDA_PREFIX}/bin/cosmosis-configure"
+          pushd "${CONDA_PREFIX}"
+          cosmosis-build-standard-library
+          popd
+          echo "CSL_DIR=${CONDA_PREFIX}/cosmosis-standard-library" >> "$GITHUB_ENV"
+
+      - name: Run functional smoke test
+        shell: bash -l {0}
+        run: bash tests/functionals/functional.sh

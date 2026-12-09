@@ -51,18 +51,18 @@ cosmosis-build-standard-library main
 Tips: a data folder containing all the needed files can be copied from the tests directory
 
 The default cosmological and Firecrown parameters and their sampling bounds
-are read from [`data/priors_file.ini`](data/priors_file.ini). In each section,
+are read from [`data/priors_file.ini`](./tests/data/priors_file.ini). In each section,
 a single numeric value fixes a parameter; three values (`minimum central
 maximum`) mark it as sampled and define its bounds. Note: The central is not taking into account. We leave it to be compliant with cosmosis if the user want to compare cosmosis MCMC vs GPRy Gaussain Process Regressar. The pipeline preserves
 the order of sampled parameters as they appear in the INI sections.
 
-[`data/sampler_file.ini`](data/sampler_file.ini) is an example CosmoSIS sampler
+[`data/sampler_file.ini`](./tests/data/sampler_file.ini) is an example CosmoSIS sampler
 configuration. Review its paths and options for your environment before using
 it: it contains machine-specific paths.
 
 The repository does not include the cluster SACC dataset or a likelihood
 source. In particular, `clgpry.likelihood.build_likelihood` currently loads
-`./data/clusters_sacc_file_cov.sacc` relative to the process working directory.
+`./tests/data/clusters_sacc_file_cov.sacc` relative to the process working directory.
 Provide that file in the expected location (or adapt the likelihood source for
 your data) before building or running that likelihood.
 

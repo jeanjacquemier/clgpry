@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "clgpry"
-version = "1.0.0"
+version = "1.0.0-dev-1"
 description = "Cluster Likelihood GPRy - Bayesian inference on cluster cosmology"
 readme = "README.md"
 requires-python = ">=3.8"

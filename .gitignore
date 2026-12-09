@@ -8,4 +8,5 @@ slurm*
 GPRY_OUTPUT/
 gpry_output/
 build/
+Benchmarks/
 

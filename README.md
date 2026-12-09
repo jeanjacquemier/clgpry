@@ -1,3 +1,12 @@
+[![Build and Check](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml)
+[![Coverage Status](https://github.com/jeanjacquemier/clgpry/branch/main/graph/badge.svg)](https://codecov.io/gh/LSSTDESC/clgpry)
+[![Documentation](https://github.com/jeanjacquemier/clgpry/actions/workflows/docs.yml/badge.svg)](https://clgpry.readthedocs.io/en/latest/)
+
+<p align="center">
+<img src="./docs/source/clgpry_logo.png" alt="drawing" width="500" style="display: block; margin: auto; "/>
+</p>
+
+
 # clgpry
 
 `clgpry` is a research-stage Python package for evaluating galaxy-cluster

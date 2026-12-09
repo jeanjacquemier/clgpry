@@ -3,7 +3,7 @@
 [![Documentation](https://github.com/jeanjacquemier/clgpry/actions/workflows/docs.yml/badge.svg)](https://clgpry.readthedocs.io/en/latest/)
 
 <p align="center">
-<img src="./docs/source/clgpry_logo.png" alt="drawing" width="500" style="display: block; margin: auto; "/>
+<img src="./docs/source/clgpry_logo.png" alt="drawing"" style="display: block; margin: auto; "/>
 </p>
 
 

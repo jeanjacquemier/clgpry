@@ -40,7 +40,6 @@ jobs:
     timeout-minutes: 90
     env:
       CLGPRY_FUNCTIONAL_TEST_ONLY: "true"
-      CLGPRY_FUNCTIONAL_OUTPUT_DIR: ${{ runner.temp }}/clgpry-functional
       MPLBACKEND: Agg
     steps:
       - uses: actions/checkout@v4
@@ -67,4 +66,6 @@ jobs:
 
       - name: Run functional smoke test
         shell: bash -l {0}
+        env:
+          CLGPRY_FUNCTIONAL_OUTPUT_DIR: ${{ runner.temp }}/clgpry-functional
         run: bash tests/functionals/functional.sh

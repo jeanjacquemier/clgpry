@@ -70,55 +70,6 @@ your data) before building or running that likelihood.
 clgpry-run -h
 ```
 
-### Inside a python implementation.
-standard library. Supply a parameter vector in the order returned by
-`get_param_names()`:
-
-```python
-from clgpry import ClusterLikelihoodPipeline
-
-pipeline = ClusterLikelihoodPipeline(
-    likelihood_source="/path/to/your/likelihood_source.py",
-    std_path="/path/to/cosmosis-standard-library",
-)
-
-print(pipeline.get_param_names())
-print(pipeline.bounds)
-
-# Values must follow get_param_names() and lie strictly inside pipeline.bounds.
-params = [0.22, 0.8, 0.958236982, 0.04552506]
-log_likelihood = pipeline.loglike(params)
-print(log_likelihood)
-```
-
-The example vector corresponds to the sampled parameters in the included
-priors file. Update it if you change those priors. Values exactly on a bound
-are invalid. A `ValueError` during evaluation is recorded and returned as
-negative infinity; other pipeline failures are raised.
-
-The constructor also accepts `camb_options`, `likelihood_options`, and
-`verbose`. For example, likelihood options can toggle the cluster observables
-used by the Firecrown likelihood:
-
-```python
-pipeline = ClusterLikelihoodPipeline(
-    likelihood_source="/path/to/your/likelihood_source.py",
-    std_path="/path/to/cosmosis-standard-library",
-    likelihood_options={
-        "use_cluster_counts": True,
-        "use_mean_log_mass": False,
-        "use_mean_deltasigma": True,
-        "use_mean_reduced_shear": False,
-    },
-)
-```
-
-For a parameter vector, `block_from_params(params)` creates a CosmoSIS
-`DataBlock`, and `run(block)` executes the Consistency, CAMB, and Firecrown
-stages. A fresh block is required for each run. The pipeline also provides
-`print_loglike_counter()` and `save_loglike_histogram()` for inspecting
-likelihood evaluations.
-
 ## Development
 
 Install the development extras and run the test suite with:
@@ -142,4 +93,4 @@ unit tests pass.
 
 ## License
 
-The project metadata declares the MIT License.
+The project metadata declares the BSD-3-Clause License.

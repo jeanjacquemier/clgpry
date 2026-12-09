@@ -349,7 +349,7 @@ def test_test_uses_all_sampled_parameter_centers_from_configured_priors(monkeypa
     monkeypatch.setattr(TestPipeline, "loglike", lambda self, params: calls.update(params=params) or 0)
     instance = TestPipeline.__new__(TestPipeline)
     priors_path = pipeline.os.path.join(
-        pipeline.os.path.dirname(pipeline.__file__),
+        pipeline.os.path.dirname(__file__),
         "..",
         "data",
         "priors_file.ini",

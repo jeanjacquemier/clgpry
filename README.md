@@ -59,6 +59,8 @@ the order of sampled parameters as they appear in the INI sections.
 [`data/sampler_file.ini`](./tests/data/sampler_file.ini) is an example CosmoSIS sampler
 configuration. Review its paths and options for your environment before using
 it: it contains machine-specific paths.
+Note: Only the [grpy] section is used by the clgpry package. The other values ​​are retained to ensure compatibility with cosmosis.
+
 
 The repository does not include the cluster SACC dataset or a likelihood
 source. In particular, `clgpry.likelihood.build_likelihood` currently loads

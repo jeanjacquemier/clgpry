@@ -2,7 +2,8 @@ import importlib.util
 from pathlib import Path
 import sys
 
-_LIKELIHOOD_FILE = Path(__file__).parents[2] / "data" / "likelihood_file.py"
+_LIKELIHOOD_FILE = Path(__file__).resolve().parent / "../data" / "likelihood_file.py"
+
 _SPEC = importlib.util.spec_from_file_location("clgpry_likelihood_file", _LIKELIHOOD_FILE)
 likelihood_file = importlib.util.module_from_spec(_SPEC)
 sys.modules[_SPEC.name] = likelihood_file

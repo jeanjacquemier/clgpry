@@ -81,7 +81,7 @@ def get_cluster_recipe(
     return recipe
 
 def build_likelihood(build_parameters: NamedParameters) -> tuple[Likelihood, ModelingTools]:
-    '''Builds the likelihood for Firecrown\.
+    '''Builds the likelihood for Firecrown.
     Args:
         build_parameters: NamedParameters object containing the parameters for building the likelihood.
     Returns:

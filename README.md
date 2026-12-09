@@ -1,4 +1,5 @@
 [![Build and Check](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanjacquemier/clgpry/actions/workflows/ci.yml)
+
 [![Coverage Status](https://github.com/jeanjacquemier/clgpry/branch/main/graph/badge.svg)](https://codecov.io/gh/LSSTDESC/clgpry)
 
 

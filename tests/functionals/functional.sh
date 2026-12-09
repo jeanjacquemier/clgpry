@@ -2,6 +2,7 @@
 set -euo pipefail
 
 FUNCTIONAL_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DATA_DIR="${FUNCTIONAL_DIR}/../data"
 CSL_DIR="${CSL_DIR:-}"
 if [[ -z "$CSL_DIR" ]]; then
     echo "CSL_DIR must point to a built CosmoSIS standard library." >&2
@@ -26,10 +27,10 @@ esac
 echo "Running functional test; output directory: $OUTPUT_DIR"
 cd "$OUTPUT_DIR"
 clgpry-run \
-    --priors-path "$FUNCTIONAL_DIR/data/priors_file.ini" \
-    --likelihood-source "$FUNCTIONAL_DIR/data/likelihood_file.py" \
-    --sampler-ini "$FUNCTIONAL_DIR/data/sampler_file.ini" \
-    --data-sacc-path "$FUNCTIONAL_DIR/data/clusters_sacc_file_cov.sacc" \
+    --priors-path "$DATA_DIR/priors_file.ini" \
+    --likelihood-source "$DATA_DIR/likelihood_file.py" \
+    --sampler-ini "$DATA_DIR/sampler_file.ini" \
+    --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
     --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
     --random-seed 42 \
     "${EXTRA_ARGS[@]}"

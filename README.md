@@ -49,6 +49,8 @@ cosmosis-build-standard-library main
 
 ## Configuration and data
 
+Tips: a data folder containing all the needed files can be copied from the tests directory
+
 The default cosmological and Firecrown parameters and their sampling bounds
 are read from [`data/priors_file.ini`](data/priors_file.ini). In each section,
 a single numeric value fixes a parameter; three values (`minimum central

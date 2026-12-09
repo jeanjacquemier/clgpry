@@ -2,15 +2,70 @@ name: clgpry-functional
 channels:
   - conda-forge
 dependencies:
-  - python=3.11
-  - pip
-  - numpy>=2.0
-  - scipy>=1.12
-  - matplotlib
-  - cosmosis
-  - lsstdesc-crow
+  - alabaster
+  - babel
+  - black
+  - charset-normalizer
+  - compilers <= 1.8
+  - cosmosis >= 3.0, < 3.26
+  - cosmosis-build-standard-library
+  - coverage
+  - cython
+  - dill
+  - fitsio
+  - flake8
+  - flake8-docstrings
+  - fuzzywuzzy
+  - getdist
+  - glib
+  - idna
+  - matplotlib-base
+  - more-itertools
+  - mypy
+  - numpy >= 2.0, < 2.4
+  - numcosmo >= 0.27
+  - pip >= 20.1
+  - portalocker
+  - pybobyqa
+  - pyccl =3.2.1
+  - camb =1.6.1
+  - pydantic
+  - pylint
+  - pytest
+  - pytest-cov
+  - python >=3.12
+  - pyyaml
   - requests
-  - sacc
+  - sacc =2.1.2
+  - scipy
+  - tabulate
+  - types-pyyaml
+  - urllib3
+  - jupyter
+  - graphviz
+  - pytest-xdist
+  - hypothesis
+  - plotnine < 0.15
+  - rich
+  - typer
+  - types-requests
+  - linkchecker
+  - pytest-json-report
+  - sphinx
+  - sphinx-autoapi
+  - sphinx-autodoc-typehints
+  - sphinx-rtd-theme
+  - myst-nb
+  - sphinxcontrib-apidoc
   - pip:
-      - firecrown>=0.1
-      - gpry>=0.1
+    - ceci ==2.5
+    - qp-prob
+    - clmm ==1.16.1
+    - git+https://github.com/LSSTDESC/firecrown@7098afc792a439218245257c3802d491537a8f10
+    - tjpcov==0.6.0
+    - autoclasstoc
+    - cobaya
+    - isitgr
+    - lsstdesc-crow ==1.0.12
+    - sphinx_copybutton
+    - gpry

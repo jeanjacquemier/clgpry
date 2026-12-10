@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-exit 0
-
 FUNCTIONAL_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="${FUNCTIONAL_DIR}/../data"
 CSL_DIR="${CSL_DIR:-}"

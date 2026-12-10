@@ -46,6 +46,11 @@ conda activate clgpry_env
 cd ${CONDA_PREFIX}
 source ${CONDA_PREFIX}/bin/cosmosis-configure
 cosmosis-build-standard-library main
+
+cd ..
+git clone https://github.com/PolyChord/PolyChordLite.git
+cd PolyChordLite
+pip install . 
 ```
 
 ## Configuration and data

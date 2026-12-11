@@ -3,6 +3,7 @@
 #SBATCH --time=24:00:00
 #SBATCH --ntasks=8
 #SBATCH --partition=hpc,lsst
+#SBATCH --hint=nomultithread
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=1000      # ~8 Go au total ; ajustez selon vos besoins
 #SBATCH --output=slurm-%j.out

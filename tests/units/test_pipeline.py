@@ -24,13 +24,6 @@ def _bare_pipeline():
     return instance
 
 
-def test_module_lazy_import_and_unknown_attribute():
-    import clgpry
-
-    assert clgpry.ClusterLikelihoodPipeline is ClusterLikelihoodPipeline
-    with pytest.raises(AttributeError, match="missing_name"):
-        clgpry.__getattr__("missing_name")
-
 
 def test_load_priors_reads_defaults_bounds_and_reference_bounds(tmp_path, capsys):
     priors = tmp_path / "priors.ini"

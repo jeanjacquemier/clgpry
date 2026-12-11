@@ -94,10 +94,10 @@ def _run():
     likelihood_source_abs = os.path.abspath(args.likelihood_source)
     data_sacc_path_abs = os.path.abspath(args.data_sacc_path)
 
-
     if is_main:
         print(f"Running GPry with {size} MPI process(es)")
 
+    # set up the GPRy Runner and execute the pipeline
     runner, pipe, status, wall_time = exec_runner(
         std_path=args.std_path,
         priors_path=priors_abs,

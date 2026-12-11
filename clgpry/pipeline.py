@@ -15,7 +15,7 @@ import numpy as np
 from cosmosis.datablock import DataBlock, option_section
 from firecrown.connector.cosmosis.likelihood import FirecrownLikelihood
 
-# Global registry to hold pipeline instances for access after checkpoint reload
+# Global registry to hold pipeline MPI instances for access after checkpoint reload
 _PIPELINE_REGISTRY = {}
 
 
@@ -261,7 +261,8 @@ class ClusterLikelihoodPipeline:
 
             rank = MPI.COMM_WORLD.Get_rank()
         except (ImportError, AttributeError):
-            pass
+            print("INFO:MPI not available, running in single-process mode.")
+            rank = 0
         _PIPELINE_REGISTRY[rank] = self
 
     def get_param_names(self, use_latex=False, plot_safe=False):
@@ -486,8 +487,6 @@ class ClusterLikelihoodPipeline:
             self.loglike_error_count += 1
             self.loglike_values.append(-np.inf)
             return -np.inf
-        if self.verbose:
-            print("=====> Likelihood result = ", value)
         self.loglike_values.append(value)
         return value
 

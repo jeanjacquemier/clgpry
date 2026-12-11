@@ -311,15 +311,6 @@ def test_loglike_counts_success_and_value_errors_only(monkeypatch):
         instance.loglike([0.3, 3.0])
 
 
-def test_loglike_prints_result_when_verbose(monkeypatch, capsys):
-    instance = _bare_pipeline()
-    instance.verbose = True
-    monkeypatch.setattr(instance, "run", lambda block: -2.0)
-
-    assert instance.loglike([0.3, 3.0]) == -2.0
-    assert "Likelihood result" in capsys.readouterr().out
-
-
 def test_print_loglike_counter_returns_counts(capsys):
     instance = _bare_pipeline()
     instance.loglike_call_count = 3

@@ -347,6 +347,8 @@ def plot_convergence(slurm_out_path: Path) -> None:
     Args:
         slurm_out_path: Path to the GPry log file (e.g., slurm-*.out)
     '''
+    if type(slurm_out_path) is str:
+        slurm_out_path = Path(slurm_out_path)
 
     content = slurm_out_path.read_text(encoding="utf-8", errors="replace")
     data = parse_convergence_metrics(content)

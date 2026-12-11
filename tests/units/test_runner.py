@@ -99,6 +99,7 @@ def test_exec_runner_runs_sampling_and_persists_values(
         priors_path="/priors.ini",
         sampler_path=str(sampler),
         likelihood_source="/likelihood.py",
+        data_sacc_path="/clusters.sacc",
         is_main=True,
         checkpoint="checkpoint",
         test_only=False,
@@ -111,6 +112,7 @@ def test_exec_runner_runs_sampling_and_persists_values(
     assert instance.run_called
     assert pipe is pipes[0]
     assert pipe.init_kwargs["modules_verbose"] is True
+    assert pipe.init_kwargs["data_sacc_path"] == "/clusters.sacc"
     assert instance.kwargs["options"] == {"n_initial": 8, "max_initial": 20}
     assert instance.kwargs["ref_bounds"] == [None, None]
     assert pipe.counter_printed
@@ -131,6 +133,7 @@ def test_exec_runner_test_only_calls_pipeline_test_twice(
         priors_path="/priors.ini",
         sampler_path=str(sampler),
         likelihood_source="/likelihood.py",
+        data_sacc_path="/clusters.sacc",
         is_main=False,
         checkpoint="checkpoint",
         test_only=True,
@@ -159,6 +162,7 @@ def test_exec_runner_records_runner_failure_and_still_saves(monkeypatch, tmp_pat
         priors_path="/priors.ini",
         sampler_path=str(sampler),
         likelihood_source="/likelihood.py",
+        data_sacc_path="/clusters.sacc",
         is_main=False,
         checkpoint="checkpoint",
         test_only=False,

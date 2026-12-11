@@ -70,30 +70,30 @@ def _run():
 
     args = parser.parse_args()
 
+    # The following code allows for running an MPI job or single-process execution
     try:
         from mpi4py import MPI
-
         rank = MPI.COMM_WORLD.Get_rank()
         size = MPI.COMM_WORLD.Get_size()
     except ImportError:
         rank, size = 0, 1
     is_main = rank == 0
 
+    # FIXME: Fixing the seed to numpy and gpry::Runner does not produces reproducible results,
+    #  because the likelihood evaluation is not deterministic 
+    # (e.g. random numbers in the CAMB module).
+    #  The seed is only used to initialize the GP surrogate model and the Monte Carlo sampler.
+    # Futher investigation is needed to understand the source of non-determinism in the likelihood evaluation.
     if args.random_seed is not None:
         # Set the random seed for reproducibility
         import numpy as np
-
         np.random.seed(args.random_seed)
 
-    # Create a timestamped output folder (same name on all ranks) and run
-    # from inside it, so that images/, loglike_histogram.png and
-    # loglike_values.npy all end up there. Done after the pipeline is built
-    # so relative input paths are resolved from the original directory.
     sampler_source_abs = os.path.abspath(args.sampler_ini)
     priors_abs = os.path.abspath(args.priors_path)
     likelihood_source_abs = os.path.abspath(args.likelihood_source)
     data_sacc_path_abs = os.path.abspath(args.data_sacc_path)
-    os.environ["CLG_DATA"] = data_sacc_path_abs
+
 
     if is_main:
         print(f"Running GPry with {size} MPI process(es)")
@@ -103,6 +103,7 @@ def _run():
         priors_path=priors_abs,
         sampler_path=sampler_source_abs,
         likelihood_source=likelihood_source_abs,
+        data_sacc_path=data_sacc_path_abs,
         is_main=is_main,
         checkpoint=args.checkpoint,
         test_only=args.test_only,

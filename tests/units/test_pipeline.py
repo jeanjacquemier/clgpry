@@ -98,6 +98,9 @@ def test_make_loglike_wrapper_uses_registered_pipeline_and_errors_if_missing():
 def test_pipeline_init_sets_configuration_and_registers_instance(monkeypatch, tmp_path):
     priors = tmp_path / "priors.ini"
     priors.write_text("unused")
+    data_sacc_path = str(tmp_path / "clusters.sacc")
+    monkeypatch.setenv("CLG_DATA", "previous.sacc")
+    setup_data_paths = []
     parsed = (
         {"omega_c": 0.2},
         {"mass_mu": 1.0},
@@ -109,13 +112,16 @@ def test_pipeline_init_sets_configuration_and_registers_instance(monkeypatch, tm
     monkeypatch.setattr(ClusterLikelihoodPipeline, "_setup_consistency", lambda self: None)
     monkeypatch.setattr(ClusterLikelihoodPipeline, "_setup_camb", lambda self, options: None)
     monkeypatch.setattr(
-        ClusterLikelihoodPipeline, "_setup_likelihood", lambda self, source, options: None
+        ClusterLikelihoodPipeline,
+        "_setup_likelihood",
+        lambda self, source, options: setup_data_paths.append(pipeline.os.environ["CLG_DATA"]),
     )
 
     instance = ClusterLikelihoodPipeline(
         "~/cosmosis",
         str(priors),
         "source.py",
+        data_sacc_path,
         camb_options={"mode": "test"},
         likelihood_options={"use_cluster_counts": False},
         verbose=True,
@@ -127,6 +133,8 @@ def test_pipeline_init_sets_configuration_and_registers_instance(monkeypatch, tm
     assert instance.bounds == parsed[2]
     assert instance.ref_bounds == parsed[4]
     assert instance.loglike_values == []
+    assert pipeline.os.environ["CLG_DATA"] == data_sacc_path
+    assert setup_data_paths == [data_sacc_path]
     assert pipeline._PIPELINE_REGISTRY[0] is instance
 
 

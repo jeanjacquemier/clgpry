@@ -132,6 +132,7 @@ def exec_runner(
     priors_path: str,
     sampler_path: str,
     likelihood_source: str,
+    data_sacc_path: str,
     is_main: bool,
     checkpoint: str,
     test_only: bool,
@@ -144,6 +145,7 @@ def exec_runner(
         priors_path: Path to the prior file.
         sampler_path: Path to the sampler INI configuration file.
         likelihood_source: Path or source identifier for Firecrown likelihood configuration.
+        data_sacc_path: Full path name for sacc input data.
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
@@ -165,6 +167,7 @@ def exec_runner(
         std_path=std_path,
         priors_path=priors_path,
         likelihood_source=likelihood_source,
+        data_sacc_path=data_sacc_path,
         camb_options=dict(
             verbose=modules_verbose
         ),  # Disable CAMB verbosity for all ranks

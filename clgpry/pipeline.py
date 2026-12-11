@@ -148,6 +148,7 @@ class ClusterLikelihoodPipeline:
         camb_options: Optional CAMB configuration values overriding defaults.
         likelihood_options: Optional likelihood configuration values
             overriding defaults.
+        data_sacc_path: Full path name for sacc input data.
         verbose: Whether to print stage and likelihood progress.
     """
 
@@ -207,6 +208,7 @@ class ClusterLikelihoodPipeline:
         std_path,
         priors_path,
         likelihood_source,
+        data_sacc_path,
         camb_options=None,
         likelihood_options=None,
         verbose=False,
@@ -218,6 +220,7 @@ class ClusterLikelihoodPipeline:
             std_path: Path to the CosmoSIS standard library.
             camb_options: Optional CAMB configuration overrides.
             likelihood_source: Path or source identifier for Firecrown likelihood configuration.
+            data_sacc_path: Full path name for sacc input data.
             likelihood_options: Optional Firecrown likelihood configuration
                 overrides.
             verbose: Whether to print progress during evaluations.
@@ -242,6 +245,9 @@ class ClusterLikelihoodPipeline:
         self.loglike_values = []
         self.likelihood_source = likelihood_source
         self.modules_verbose = modules_verbose
+
+        # This environment variable is used by the Firecrown likelihood to locate the input data file.
+        os.environ["CLG_DATA"] = data_sacc_path
 
         self._setup_consistency()
         self._setup_camb(camb_options)

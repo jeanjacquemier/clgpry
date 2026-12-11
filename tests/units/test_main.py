@@ -63,6 +63,7 @@ def test_run_configures_paths_executes_and_runs_postprocessing(monkeypatch, tmp_
     assert calls["exec_kwargs"]["modules_verbose"] is False
     assert calls["exec_kwargs"]["checkpoint"] == "gpry_output"
     assert calls["exec_kwargs"]["priors_path"].endswith("/priors.ini")
+    assert calls["exec_kwargs"]["data_sacc_path"] == str(tmp_path / "clusters.sacc")
     assert calls["benchmark_args"][1].priors_path == "priors.ini"
     assert fake_runner.calls == [
         "plot_progress",
@@ -71,8 +72,8 @@ def test_run_configures_paths_executes_and_runs_postprocessing(monkeypatch, tmp_
     ]
 
 
-def test_run_test_only_skips_postprocessing_and_sets_data_path(monkeypatch, tmp_path):
-    monkeypatch.delenv("CLG_DATA", raising=False)
+def test_run_test_only_skips_postprocessing_and_passes_data_path(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLG_DATA", "previous.sacc")
     _arguments(monkeypatch, tmp_path, "--test-only", "--module-verbose")
     fake_runner = FakeRunner()
     calls = {}
@@ -88,7 +89,8 @@ def test_run_test_only_skips_postprocessing_and_sets_data_path(monkeypatch, tmp_
 
     assert calls["exec_kwargs"]["test_only"] is True
     assert calls["exec_kwargs"]["modules_verbose"] is True
-    assert cli.os.environ["CLG_DATA"].endswith("/clusters.sacc")
+    assert calls["exec_kwargs"]["data_sacc_path"] == str(tmp_path / "clusters.sacc")
+    assert cli.os.environ["CLG_DATA"] == "previous.sacc"
     assert fake_runner.calls == []
 
 

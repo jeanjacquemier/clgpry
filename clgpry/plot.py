@@ -311,14 +311,18 @@ def plot_metrics(data: dict[str, list[float]]) -> None:
         limits = np.array(data[f"{name}_limit"], dtype=float)
         ok = satisfied(values, limits)
         bad = ~ok & np.isfinite(values)
+        colors = ['red' if bad_value else 'green' for bad_value in bad]
 
-        ax.plot(iters, values, color=color, marker=marker, lw=1.2, linestyle='None', label=name)
+        ax.scatter(iters, values, c=colors, label=name, s=20, linewidths=1.2)
+        #ax.plot(iters, values, color=color, marker=marker, lw=1.2, linestyle='None', label=name)
         ax.step(iters, limits, where="mid", color="black", ls="--", lw=1.2, label="limite")
+        '''
         if bad.any():
             ax.scatter(
                 iters[bad], values[bad], s=140, facecolors="none",
                 edgecolors="red", linewidths=2, zorder=5, label="limite dépassée",
             )
+        '''
 
         ax.set_yscale(yscale)
         if name == "TrainAlignment":

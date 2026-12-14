@@ -94,6 +94,33 @@ def test_run_test_only_skips_postprocessing_and_passes_data_path(monkeypatch, tm
     assert fake_runner.calls == []
 
 
+def test_run_with_cobaya_keeps_model_open_through_postprocessing(
+    monkeypatch, tmp_path
+):
+    _arguments(monkeypatch, tmp_path, "--use-cobaya")
+    fake_runner = FakeRunner()
+    pipe = object()
+    events = []
+    cobaya_wrapper = types.SimpleNamespace(
+        close=lambda: events.append("close_model")
+    )
+    monkeypatch.setattr(
+        cli,
+        "exec_runner_with_cobaya",
+        lambda **kwargs: (fake_runner, pipe, cobaya_wrapper, "success", 1.0),
+    )
+    monkeypatch.setattr(cli, "write_benchmark_file", lambda *args: None)
+
+    cli._run()
+
+    assert fake_runner.calls == [
+        "plot_progress",
+        "generate_mc_sample",
+        "plot_mc",
+    ]
+    assert events == ["close_model"]
+
+
 def test_main_reraises_failures_after_aborting(monkeypatch):
     calls = []
     monkeypatch.setattr(cli, "_run", lambda: (_ for _ in ()).throw(RuntimeError("failed")))

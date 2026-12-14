@@ -1,12 +1,14 @@
+from typing import Optional, Sequence
+
 from requests import options
 
 from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
+from clgpry.cobaya_model import CobayaModelWrapper, HAS_COBAYA
 import numpy as np
 import time
 import configparser
 
 from gpry import Runner
-
 
 from .plot import save_loglike_histogram
 
@@ -125,6 +127,49 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
             options["max_total"] = int(max_total_str)
 
     return options
+
+
+def build_cobaya_model_wrapper(
+    pipe: ClusterLikelihoodPipeline,
+    param_names: Sequence[str],
+    labels: Optional[Sequence[str]] = None,
+    is_main: bool = False,
+) -> CobayaModelWrapper:
+    """Build a Cobaya Model backed by the pipeline likelihood.
+
+    Args:
+        pipe: The ClusterLikelihoodPipeline instance.
+        param_names: Names of the sampled parameters, in pipeline order.
+        labels: Optional parameter labels for GPry plots.
+        is_main: Whether this is the main MPI rank (for logging).
+
+    Returns:
+        CobayaModelWrapper instance ready for use.
+
+    Raises:
+        ImportError: If cobaya is not installed.
+    """
+    if not HAS_COBAYA:
+        raise ImportError(
+            "cobaya is required to use build_cobaya_model_wrapper but is not installed. "
+            "Install it with: pip install cobaya"
+        )
+
+    if is_main:
+        print("INFO: Building cobaya Model wrapper for the pipeline...")
+
+    cobaya_wrapper = CobayaModelWrapper(
+        pipeline=pipe,
+        param_names=param_names,
+        bounds=pipe.bounds,
+        ref_bounds=pipe.ref_bounds,
+        labels=labels,
+    )
+
+    if is_main:
+        print("INFO: Cobaya Model wrapper built successfully")
+
+    return cobaya_wrapper
 
 
 def exec_runner(
@@ -263,3 +308,147 @@ def exec_runner(
                 np.save(f, values_array)
 
     return runner, pipe, status, wall_time
+
+
+def exec_runner_with_cobaya(
+    std_path: str,
+    priors_path: str,
+    sampler_path: str,
+    likelihood_source: str,
+    data_sacc_path: str,
+    is_main: bool,
+    checkpoint: str,
+    test_only: bool,
+    random_seed: int = None,
+    modules_verbose: bool = False,
+):
+    """Execute GPry runner using cobaya's Model class for likelihood management.
+
+    This function integrates cobaya's Model class for better parameter and
+    likelihood management while still using GPry as the sampling algorithm.
+
+    Args:
+        std_path: Path to the CosmoSIS standard library.
+        priors_path: Path to the prior file.
+        sampler_path: Path to the sampler INI configuration file.
+        likelihood_source: Path or source identifier for Firecrown likelihood.
+        data_sacc_path: Full path name for sacc input data.
+        is_main: Boolean indicating if this is the main MPI rank.
+        checkpoint: Directory for Runner checkpoints.
+        test_only: Boolean indicating if only a test run should be performed.
+        random_seed: Optional integer seed for random number generation.
+        modules_verbose: Boolean indicating if module verbosity should be enabled.
+
+    Returns:
+        Tuple of (runner, pipe, cobaya_wrapper, status, wall_time):
+            - runner: Instance of the GPry Runner.
+            - pipe: Instance of the ClusterLikelihoodPipeline.
+            - cobaya_wrapper: CobayaModelWrapper instance.
+            - status: Status of the run (e.g., "success" or "error").
+            - wall_time: Wall clock time taken for the run.
+
+    Raises:
+        ImportError: If cobaya is not installed.
+    """
+    if not HAS_COBAYA:
+        raise ImportError(
+            "cobaya is required but not installed. Install with: pip install cobaya"
+        )
+
+    # Initialize pipeline
+    pipe = ClusterLikelihoodPipeline(
+        std_path=std_path,
+        priors_path=priors_path,
+        likelihood_source=likelihood_source,
+        data_sacc_path=data_sacc_path,
+        camb_options=dict(verbose=modules_verbose),
+        verbose=is_main,
+        modules_verbose=modules_verbose,
+    )
+
+    if is_main:
+        print("INFO: Using cobaya Model for likelihood management with GPry sampler")
+
+    # Load sampler options
+    options = _load_sampler_option_form_ini(sampler_path)
+    if is_main:
+        print(f"INFO: Loaded sampler options: {options}")
+        print(f"INFO: runner checkpoint: {checkpoint}")
+
+    param_names = [name for _, name in pipe.PARAM_NAMES]
+    labels = [
+        pipe.LATEX_LABELS.get(name, name)
+        for name in param_names
+    ]
+
+    # Build cobaya model wrapper
+    cobaya_wrapper = build_cobaya_model_wrapper(
+        pipe, param_names, labels=labels, is_main=is_main
+    )
+
+    if is_main:
+        print(f"INFO: GPRy runner seed: {random_seed}")
+
+    # GPry recognizes a Cobaya Model and reads its likelihood and priors.
+    runner = Runner(
+        cobaya_wrapper.get_cobaya_model(),
+        seed=random_seed,
+        options=options,
+        checkpoint=checkpoint,
+        load_checkpoint="resume",
+    )
+
+    status = "success"
+    t_start = time.perf_counter()
+    try:
+        if not test_only:
+            runner.run()
+        else:
+            for i in range(2):
+                pipe.test(delta=np.random.rand() / 1000)
+    except Exception as e:
+        status = f"error: {e!r}"
+        print(f"GPry Runner error: {e!r}")
+    finally:
+        wall_time = time.perf_counter() - t_start
+
+        # Gather loglike_values from all MPI processes
+        if HAS_MPI:
+            comm = MPI.COMM_WORLD
+            rank = comm.Get_rank()
+            size = comm.Get_size()
+
+            local_values = np.array(pipe.loglike_values)
+
+            if size > 1:
+                local_size = len(local_values)
+                sizes = comm.gather(local_size, root=0)
+
+                if rank == 0:
+                    all_values = []
+                    for src_rank in range(size):
+                        if src_rank == 0:
+                            all_values.extend(local_values)
+                        else:
+                            received = comm.recv(source=src_rank)
+                            all_values.extend(received)
+
+                    values_array = np.array(all_values)
+                    pipe.print_loglike_counter()
+                    with open("loglike_values.npy", "wb") as f:
+                        np.save(f, values_array)
+                else:
+                    comm.send(local_values.tolist(), dest=0)
+            else:
+                if rank == 0:
+                    values_array = local_values
+                    pipe.print_loglike_counter()
+                    with open("loglike_values.npy", "wb") as f:
+                        np.save(f, values_array)
+        else:
+            values_array = np.array(pipe.loglike_values)
+            pipe.print_loglike_counter()
+            with open("loglike_values.npy", "wb") as f:
+                np.save(f, values_array)
+
+    return runner, pipe, cobaya_wrapper, status, wall_time

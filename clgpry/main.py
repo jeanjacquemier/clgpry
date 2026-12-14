@@ -5,7 +5,7 @@ import traceback
 from datetime import datetime
 
 from .pipeline import ClusterLikelihoodPipeline
-from .runner import exec_runner
+from .runner import exec_runner, exec_runner_with_cobaya
 
 from .benchmark import write_benchmark_file
 
@@ -68,6 +68,12 @@ def _run():
         help="Enable verbose output from the modules (default: False)",
     )
 
+    parser.add_argument(
+        "--use-cobaya",
+        action="store_true",
+        help="Use Cobaya as the sampler instead of the default (default: False)"
+    )
+
     args = parser.parse_args()
 
     # The following code allows for running an MPI job or single-process execution
@@ -97,38 +103,56 @@ def _run():
     if is_main:
         print(f"Running GPry with {size} MPI process(es)")
 
+    cobaya_wrapper = None
+
     # set up the GPRy Runner and execute the pipeline
-    runner, pipe, status, wall_time = exec_runner(
-        std_path=args.std_path,
-        priors_path=priors_abs,
-        sampler_path=sampler_source_abs,
-        likelihood_source=likelihood_source_abs,
-        data_sacc_path=data_sacc_path_abs,
-        is_main=is_main,
-        checkpoint=args.checkpoint,
-        test_only=args.test_only,
-        random_seed=args.random_seed,
-        modules_verbose=args.module_verbose,
-    )
-    if is_main:
-        write_benchmark_file("./", args, size, status, wall_time, pipe)
+    if args.use_cobaya:
+        runner, pipe, cobaya_wrapper, status, wall_time = exec_runner_with_cobaya(
+            std_path=args.std_path,
+            priors_path=priors_abs,
+            sampler_path=sampler_source_abs,
+            likelihood_source=likelihood_source_abs,
+            data_sacc_path=data_sacc_path_abs,
+            is_main=is_main,
+            checkpoint=args.checkpoint,
+            test_only=args.test_only,
+            random_seed=args.random_seed,
+            modules_verbose=args.module_verbose,
+        )
 
-    # The Runner.generate_mc_sample() method from the GPry library allows for running
-    # a Monte Carlo sampler (MCMC or Nested Sampling) directly on the trained
-    # Gaussian Process (GP) surrogate model. It is used to extract the marginal
-    # distributions of the parameters without re-evaluating the original, computationally expensive likelihood function.
+        print(f"\nRun Status: {status}")
+        print(f"Wall Time: {wall_time:.2f} seconds")
 
-    # generate_mc_sample is MPI-collective (bcast / share_attr inside GPry):
-    # it must be called by ALL ranks, otherwise rank 0 waits forever for the
-    # others, which are already blocked in the final Barrier. The plot_*
-    # methods do nothing on non-root ranks, so they are safe to call everywhere.
+    else:
+        runner, pipe, status, wall_time = exec_runner(
+            std_path=args.std_path,
+            priors_path=priors_abs,
+            sampler_path=sampler_source_abs,
+            likelihood_source=likelihood_source_abs,
+            data_sacc_path=data_sacc_path_abs,
+            is_main=is_main,
+            checkpoint=args.checkpoint,
+            test_only=args.test_only,
+            random_seed=args.random_seed,
+            modules_verbose=args.module_verbose,
+        )
+    try:
+        if is_main:
+            write_benchmark_file("./", args, size, status, wall_time, pipe)
 
-    if not args.test_only:
-        for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
-            try:
-                step()
-            except Exception as e:
-                print(f"runner.{step.__name__} error on rank {rank}: {e!r}")
+        # The Runner.generate_mc_sample() method from the GPry library allows for
+        # running a Monte Carlo sampler directly on the trained surrogate model.
+        # It is MPI-collective, so every rank must call it.
+        if not args.test_only:
+            for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
+                try:
+                    step()
+                except Exception as e:
+                    print(f"runner.{step.__name__} error on rank {rank}: {e!r}")
+    finally:
+        if cobaya_wrapper is not None:
+            cobaya_wrapper.close()
+
     # All ranks leave together; mpi4py finalizes MPI at interpreter exit.
     if size > 1:
         MPI.COMM_WORLD.Barrier()

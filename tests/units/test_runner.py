@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import numpy as np
 import pytest
 
@@ -41,6 +43,8 @@ class FakePipeline:
         self.init_kwargs = kwargs
         self.bounds = [[0.0, 1.0], [1.0, 2.0]]
         self.ref_bounds = [None, None]
+        self.PARAM_NAMES = [("section", "x"), ("section", "y")]
+        self.LATEX_LABELS = {}
         self.loglike_values = []
         self.test_deltas = []
         self.counter_printed = False
@@ -144,6 +148,54 @@ def test_exec_runner_test_only_calls_pipeline_test_twice(
     assert pipe.test_deltas == [0.0005, 0.0005]
     assert pipe.counter_printed
     np.testing.assert_allclose(np.load("loglike_values.npy"), [-0.0005, -0.0005])
+
+
+def test_exec_runner_with_cobaya_passes_model_to_gpry(
+    monkeypatch, tmp_path, runner_fakes
+):
+    _, runners = runner_fakes
+    sampler = tmp_path / "sampler.ini"
+    sampler.write_text("[grpy]\nn_initial = 8\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(runner, "HAS_COBAYA", True)
+
+    model = object()
+    cobaya_wrapper = Mock()
+    cobaya_wrapper.get_cobaya_model.return_value = model
+    wrapper_args = {}
+
+    def build_wrapper(pipe, param_names, labels=None, is_main=False):
+        wrapper_args.update(
+            pipe=pipe,
+            param_names=param_names,
+            labels=labels,
+            is_main=is_main,
+        )
+        return cobaya_wrapper
+
+    monkeypatch.setattr(runner, "build_cobaya_model_wrapper", build_wrapper)
+
+    instance, pipe, returned_wrapper, status, _ = runner.exec_runner_with_cobaya(
+        std_path="/cosmosis",
+        priors_path="/priors.ini",
+        sampler_path=str(sampler),
+        likelihood_source="/likelihood.py",
+        data_sacc_path="/clusters.sacc",
+        is_main=True,
+        checkpoint="checkpoint",
+        test_only=False,
+    )
+
+    assert status == "success"
+    assert returned_wrapper is cobaya_wrapper
+    assert wrapper_args["pipe"] is pipe
+    assert wrapper_args["param_names"] == ["x", "y"]
+    assert instance.args == (model,)
+    assert "bounds" not in instance.kwargs
+    assert "ref_bounds" not in instance.kwargs
+    assert "params" not in instance.kwargs
+    assert instance.run_called
+    cobaya_wrapper.close.assert_not_called()
 
 
 def test_exec_runner_records_runner_failure_and_still_saves(monkeypatch, tmp_path):

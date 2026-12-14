@@ -126,6 +126,12 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
             max_total_str = config.get("grpy", "max_total").strip().rstrip(",")
             options["max_total"] = int(max_total_str)
 
+        if config.has_option("grpy", "n_points_per_acq"):
+            # Strip trailing commas and whitespace that might be in the INI file
+            n_points_per_acq_str = config.get("grpy", "n_points_per_acq").strip().rstrip(",")
+            options["n_points_per_acq"] = int(n_points_per_acq_str)
+
+    print(f"INFO: Loaded sampler options from {sampler_ini_path}: {options}")
     return options
 
 

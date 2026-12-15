@@ -324,6 +324,8 @@ def exec_runner_with_cobaya(
     data_sacc_path: str,
     is_main: bool,
     checkpoint: str,
+    parameters_mean: str ,
+    parameters_cov: str,
     test_only: bool,
     random_seed: int = None,
     modules_verbose: bool = False,
@@ -341,6 +343,8 @@ def exec_runner_with_cobaya(
         data_sacc_path: Full path name for sacc input data.
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
+        parameters_mean: Path for Runner 'initialise proposer' parameters mean values (numpy format).
+        parameters_cov: Path for Runner 'initialise proposer' parameters covariance values (numpy format).
         test_only: Boolean indicating if only a test run should be performed.
         random_seed: Optional integer seed for random number generation.
         modules_verbose: Boolean indicating if module verbosity should be enabled.
@@ -378,7 +382,6 @@ def exec_runner_with_cobaya(
     # Load sampler options
     options = _load_sampler_option_form_ini(sampler_path)
     if is_main:
-        print(f"INFO: Loaded sampler options: {options}")
         print(f"INFO: runner checkpoint: {checkpoint}")
 
     param_names = [name for _, name in pipe.PARAM_NAMES]
@@ -395,6 +398,21 @@ def exec_runner_with_cobaya(
     if is_main:
         print(f"INFO: GPRy runner seed: {random_seed}")
 
+    if parameters_mean and parameters_cov:
+        mean = np.loadtxt(parameters_mean)
+        cov = np.loadtxt(parameters_cov)
+        initial_proposer={
+            "meancov": {
+                "mean": mean,
+                "cov": cov,
+            }
+        }
+    else:
+        initial_proposer="reference"
+    if is_main:
+        print(f"INFO: Loaded sampler options: {options} {initial_proposer}")    
+    
+
     # GPry recognizes a Cobaya Model and reads its likelihood and priors.
     runner = Runner(
         cobaya_wrapper.get_cobaya_model(),
@@ -402,6 +420,7 @@ def exec_runner_with_cobaya(
         options=options,
         checkpoint=checkpoint,
         load_checkpoint="resume",
+        initial_proposer=initial_proposer,
     )
 
     status = "success"

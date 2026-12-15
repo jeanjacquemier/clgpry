@@ -4,6 +4,7 @@ import os
 import sys
 import traceback
 from datetime import datetime
+from unittest import runner
 
 from .pipeline import ClusterLikelihoodPipeline
 from .runner import exec_runner, exec_runner_with_cobaya
@@ -74,6 +75,18 @@ def _run():
         action="store_true",
         help="Use Cobaya as the sampler instead of the default (default: False)"
     )
+    parser.add_argument(
+        "--parameter-mean",
+        type=str,
+        default=None,
+        help="Path for Runner 'initialise proposer' parameters mean values saved into a numpy format",
+    )
+    parser.add_argument(
+        "--parameter-cov",
+        type=str,
+        default=None,
+        help="Path for Runner 'initialise proposer' parameters covariance values saved into a numpy format",
+    )
 
     args = parser.parse_args()
 
@@ -116,6 +129,8 @@ def _run():
             data_sacc_path=data_sacc_path_abs,
             is_main=is_main,
             checkpoint=args.checkpoint,
+            parameters_mean = args.parameter_mean,
+            parameters_cov = args.parameter_cov,
             test_only=args.test_only,
             random_seed=args.random_seed,
             modules_verbose=args.module_verbose,
@@ -141,11 +156,18 @@ def _run():
         if is_main:
             write_benchmark_file("./", args, size, status, wall_time, pipe)
 
+            #Finally, get the final parameters inference values from the trained Gaussian Process and save them to a file.
+            mc_samples = runner.generate_mc_sample()     
+            samples = runner.last_mc_samples(as_pandas=True)    
+            with open('mc_sample.pkl', 'wb') as outp:
+                pickle.dump(mc_samples, outp, pickle.HIGHEST_PROTOCOL)
+            samples.to_pickle('samples.pkl')    
+
         # The Runner.generate_mc_sample() method from the GPry library allows for
         # running a Monte Carlo sampler directly on the trained surrogate model.
         # It is MPI-collective, so every rank must call it.
         if not args.test_only:
-            for step in (runner.plot_progress, runner.generate_mc_sample, runner.plot_mc):
+            for step in (runner.plot_progress, runner.plot_mc):
                 try:
                     step()
                 except Exception as e:

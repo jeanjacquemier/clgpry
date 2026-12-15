@@ -33,6 +33,10 @@ clgpry-run \
     --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
     --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
     --random-seed 42 \
+    --use-cobaya \
+    --parameter-mean "$DATA_DIR/ref.mean.txt"  \
+    --parameter-cov "$DATA_DIR/ref.covmat.txt" \
+
     "${EXTRA_ARGS[@]}"
 
 if [[ ${#EXTRA_ARGS[@]} -gt 0 ]]; then

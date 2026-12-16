@@ -62,6 +62,37 @@ jobs:
         shell: bash -l {0}
         run: python -m pip install --no-deps -e .
 
+      - name: Install PolyChord
+        shell: bash -l {0}
+        run: |
+          python -m pip install --config-settings=--global-option=--no-mpi \
+            git+https://github.com/PolyChord/PolyChordLite.git@370f6af5d59a4d3af2ed3333acfba152fdb7a4cf
+
+      - name: Verify GPry uses PolyChord
+        shell: bash -l {0}
+        run: |
+          python - <<'PY'
+          import tempfile
+          import numpy as np
+          from gpry.gp_acquisition import NORA
+          from gpry.ns_interfaces import InterfacePolyChord
+
+          acquisition = NORA(bounds=np.array([[-5.0, 5.0]]))
+          sampler = acquisition.sampler_interface
+          if not isinstance(sampler, InterfacePolyChord):
+              raise SystemExit(f"GPry selected {type(sampler).__name__}, not PolyChord")
+          sampler.set_precision(nlive=15, num_repeats=2, precision_criterion=0.5)
+          with tempfile.TemporaryDirectory() as output:
+              samples, _, _, _, _ = sampler.run(
+                  lambda x: -0.5 * float(np.sum(np.asarray(x) ** 2)),
+                  out_dir=f"{output}/polychord",
+                  seed=42,
+              )
+              if samples is None or samples.ndim != 2 or samples.shape[1] != 1 or not samples.size or not np.isfinite(samples).all():
+                  raise SystemExit("PolyChord did not produce finite one-dimensional samples")
+          print("GPry selected PolyChord and completed a nested-sampling run")
+          PY
+
       - name: Build CosmoSIS standard library
         shell: bash -l {0}
         run: |

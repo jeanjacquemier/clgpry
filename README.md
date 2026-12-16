@@ -99,8 +99,11 @@ bash tests/functionals/functional.sh
 
 By default, the functional script runs the sampler and verifies its corner
 plot. Set `CLGPRY_FUNCTIONAL_TEST_ONLY=true` to run a shorter likelihood
-integration check instead. GitHub Actions uses this smoke-test mode after the
-unit tests pass.
+integration check instead, verifying the reported status for both Cobaya and
+default modes in separate output directories. GitHub Actions uses this
+smoke-test mode after the unit tests pass. Its environment installs
+[PolyChord](https://github.com/PolyChord/PolyChordLite) in serial mode and checks
+that GPry selects and runs it; PolyChord has its own license.
 
 ## License
 

@@ -32,10 +32,7 @@ clgpry-run \
     --sampler-ini "$DATA_DIR/sampler_file.ini" \
     --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
     --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
-    --use-cobaya \
     --random-seed 42 \
-
-
     "${EXTRA_ARGS[@]}"
 
 if [[ ${#EXTRA_ARGS[@]} -gt 0 ]]; then

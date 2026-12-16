@@ -2,15 +2,11 @@ from typing import Optional, Sequence
 
 from requests import options
 
-from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
-from clgpry.cobaya_model import CobayaModelWrapper, HAS_COBAYA
 import numpy as np
 import time
 import configparser
 
 from gpry import Runner
-
-from .plot import save_loglike_histogram
 
 try:
     from mpi4py import MPI
@@ -18,6 +14,14 @@ try:
     HAS_MPI = True
 except ImportError:
     HAS_MPI = False
+
+from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
+from clgpry.cobaya_model import CobayaModelWrapper, HAS_COBAYA
+
+
+
+
+
 
 """
   options={
@@ -187,8 +191,10 @@ def exec_runner(
     is_main: bool,
     checkpoint: str,
     test_only: bool,
-    random_seed: int = None,
-    modules_verbose: bool = False,
+    parameters_mean: str=None,
+    parameters_cov: str=None,    
+    random_seed: int=None,
+    modules_verbose: bool=False,
 ):
     """Execute the GPry runner with the likelihood and bounds from the pipeline.
     Args:
@@ -200,6 +206,8 @@ def exec_runner(
         is_main: Boolean indicating if this is the main MPI rank.
         checkpoint: Directory for Runner checkpoints.
         test_only: Boolean indicating if only a test run should be performed.
+        parameters_mean: Path to the file containing the mean values of the parameters.
+        parameters_cov: Path to the file containing the covariance matrix of the parameters.            
         random_seed: Optional integer seed for random number generation (default: None).
         modules_verbose: Boolean indicating if module verbosity should be enabled (default: False).
     Returns:
@@ -233,8 +241,24 @@ def exec_runner(
         print(f"INFO: Loaded sampler options: {options}")
         print(f"INFO: runner checkpoint: {checkpoint}")
 
+
+
     options = _load_sampler_option_form_ini(sampler_path)
     params_name = pipe.get_param_names(use_latex=False, plot_safe=True)
+
+    if parameters_mean and parameters_cov:
+        mean = np.loadtxt(parameters_mean)
+        cov = np.loadtxt(parameters_cov)
+        initial_proposer={
+            "meancov": {
+                "mean": mean,
+                "cov": cov,
+            }
+        }
+    else:
+        initial_proposer="reference"
+    if is_main:
+        print(f"INFO: Loaded sampler options: {options} {initial_proposer}")        
 
     # Use a module-level wrapper function for loglike that can be pickled
     # (bound methods keep references to the whole pipeline including SWIG objects)
@@ -250,6 +274,7 @@ def exec_runner(
         options=options,
         checkpoint=checkpoint,
         load_checkpoint="resume",
+        initial_proposer=initial_proposer,        
     )
     status = "success"
     t_start = time.perf_counter()
@@ -265,54 +290,6 @@ def exec_runner(
     finally:
         wall_time = time.perf_counter() - t_start
 
-        # Gather loglike_values from all MPI processes
-        if HAS_MPI:
-            comm = MPI.COMM_WORLD
-            rank = comm.Get_rank()
-            size = comm.Get_size()
-
-            # Convert local values to numpy array
-            local_values = np.array(pipe.loglike_values)
-
-            if size > 1:
-                # Gather arrays of potentially different lengths
-                # First, gather the sizes
-                local_size = len(local_values)
-                sizes = comm.gather(local_size, root=0)
-
-                if rank == 0:
-                    # Main process: prepare to receive data
-                    all_values = []
-
-                    # Receive from all processes
-                    for src_rank in range(size):
-                        if src_rank == 0:
-                            all_values.extend(local_values)
-                        else:
-                            received = comm.recv(source=src_rank)
-                            all_values.extend(received)
-
-                    values_array = np.array(all_values)
-                    pipe.print_loglike_counter()
-                    with open("loglike_values.npy", "wb") as f:
-                        np.save(f, values_array)
-                else:
-                    # Non-main processes: send their values
-                    comm.send(local_values.tolist(), dest=0)
-            else:
-                # Single process: just save locally
-                if rank == 0:
-                    values_array = local_values
-                    pipe.print_loglike_counter()
-                    with open("loglike_values.npy", "wb") as f:
-                        np.save(f, values_array)
-        else:
-            # No MPI: just save values from this process
-            values_array = np.array(pipe.loglike_values)
-            pipe.print_loglike_counter()
-            with open("loglike_values.npy", "wb") as f:
-                np.save(f, values_array)
-
     return runner, pipe, status, wall_time
 
 
@@ -324,9 +301,9 @@ def exec_runner_with_cobaya(
     data_sacc_path: str,
     is_main: bool,
     checkpoint: str,
-    parameters_mean: str ,
-    parameters_cov: str,
     test_only: bool,
+    parameters_mean: str=None ,
+    parameters_cov: str=None,    
     random_seed: int = None,
     modules_verbose: bool = False,
 ):
@@ -436,44 +413,5 @@ def exec_runner_with_cobaya(
         print(f"GPry Runner error: {e!r}")
     finally:
         wall_time = time.perf_counter() - t_start
-
-        # Gather loglike_values from all MPI processes
-        if HAS_MPI:
-            comm = MPI.COMM_WORLD
-            rank = comm.Get_rank()
-            size = comm.Get_size()
-
-            local_values = np.array(pipe.loglike_values)
-
-            if size > 1:
-                local_size = len(local_values)
-                sizes = comm.gather(local_size, root=0)
-
-                if rank == 0:
-                    all_values = []
-                    for src_rank in range(size):
-                        if src_rank == 0:
-                            all_values.extend(local_values)
-                        else:
-                            received = comm.recv(source=src_rank)
-                            all_values.extend(received)
-
-                    values_array = np.array(all_values)
-                    pipe.print_loglike_counter()
-                    with open("loglike_values.npy", "wb") as f:
-                        np.save(f, values_array)
-                else:
-                    comm.send(local_values.tolist(), dest=0)
-            else:
-                if rank == 0:
-                    values_array = local_values
-                    pipe.print_loglike_counter()
-                    with open("loglike_values.npy", "wb") as f:
-                        np.save(f, values_array)
-        else:
-            values_array = np.array(pipe.loglike_values)
-            pipe.print_loglike_counter()
-            with open("loglike_values.npy", "wb") as f:
-                np.save(f, values_array)
 
     return runner, pipe, cobaya_wrapper, status, wall_time

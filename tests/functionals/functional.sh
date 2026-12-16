@@ -32,10 +32,9 @@ clgpry-run \
     --sampler-ini "$DATA_DIR/sampler_file.ini" \
     --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
     --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
-    --random-seed 42 \
     --use-cobaya \
-    --parameter-mean "$DATA_DIR/ref.mean.txt"  \
-    --parameter-cov "$DATA_DIR/ref.covmat.txt" \
+    --random-seed 42 \
+
 
     "${EXTRA_ARGS[@]}"
 

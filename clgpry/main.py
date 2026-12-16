@@ -129,9 +129,9 @@ def _run():
             data_sacc_path=data_sacc_path_abs,
             is_main=is_main,
             checkpoint=args.checkpoint,
-            parameters_mean = args.parameter_mean,
-            parameters_cov = args.parameter_cov,
             test_only=args.test_only,
+            parameters_mean = args.parameter_mean,
+            parameters_cov = args.parameter_cov,            
             random_seed=args.random_seed,
             modules_verbose=args.module_verbose,
         )
@@ -149,10 +149,13 @@ def _run():
             is_main=is_main,
             checkpoint=args.checkpoint,
             test_only=args.test_only,
+            parameters_mean = args.parameter_mean,
+            parameters_cov = args.parameter_cov,            
             random_seed=args.random_seed,
             modules_verbose=args.module_verbose,
         )
     try:
+        print(f"is_main: {is_main}")
         if is_main:
             write_benchmark_file("./", args, size, status, wall_time, pipe)
 

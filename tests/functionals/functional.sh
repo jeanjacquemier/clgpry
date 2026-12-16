@@ -33,7 +33,16 @@ clgpry-run \
     --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
     --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
     --random-seed 42 \
+    --use-cobaya \
     "${EXTRA_ARGS[@]}"
+
+    --priors-path "$DATA_DIR/priors_file.ini" \
+    --likelihood-source "$DATA_DIR/likelihood_file.py" \
+    --sampler-ini "$DATA_DIR/sampler_file.ini" \
+    --data-sacc-path "$DATA_DIR/clusters_sacc_file_cov.sacc" \
+    --checkpoint "$OUTPUT_DIR/GPRY_OUTPUT" \
+    --random-seed 42 \
+    "${EXTRA_ARGS[@]}"    
 
 if [[ ${#EXTRA_ARGS[@]} -gt 0 ]]; then
     python - "$OUTPUT_DIR/loglike_values.npy" <<'PY'

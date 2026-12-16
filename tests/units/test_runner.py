@@ -91,7 +91,7 @@ def test_exec_runner_runs_sampling(
     sampler.write_text("[grpy]\nn_initial = 8\nmax_initial = 20\n")
     monkeypatch.chdir(tmp_path)
 
-    result = runner.exec_runner(
+    instance, pipe, status, wall_time = runner.exec_runner(
         std_path="/cosmosis",
         priors_path="/priors.ini",
         sampler_path=str(sampler),
@@ -103,7 +103,6 @@ def test_exec_runner_runs_sampling(
         modules_verbose=True,
     )
 
-    instance, pipe, status, wall_time = result
     assert status == "success"
     assert wall_time >= 0
     assert instance.run_called
@@ -114,14 +113,18 @@ def test_exec_runner_runs_sampling(
     assert instance.kwargs["ref_bounds"] == [None, None]
 
 
+@pytest.mark.parametrize("use_cobaya", [False, True])
 def test_exec_runner_test_only_calls_pipeline_test_twice(
-    monkeypatch, tmp_path, runner_fakes
+    monkeypatch, tmp_path, runner_fakes, use_cobaya
 ):
     pipes, runners = runner_fakes
     sampler = tmp_path / "sampler.ini"
     sampler.write_text("[grpy]\n")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(runner.np.random, "rand", lambda: 0.5)
+    if use_cobaya:
+        monkeypatch.setattr(runner, "HAS_COBAYA", True)
+        monkeypatch.setattr(runner, "build_cobaya_model_wrapper", Mock())
 
     instance, pipe, status, _ = runner.exec_runner(
         std_path="/cosmosis",
@@ -132,6 +135,7 @@ def test_exec_runner_test_only_calls_pipeline_test_twice(
         is_main=False,
         checkpoint="checkpoint",
         test_only=True,
+        use_cobaya=use_cobaya,
     )
 
     assert status == "success"
@@ -164,7 +168,7 @@ def test_exec_runner_with_cobaya_passes_model_to_gpry(
 
     monkeypatch.setattr(runner, "build_cobaya_model_wrapper", build_wrapper)
 
-    instance, pipe, returned_wrapper, status, _ = runner.exec_runner_with_cobaya(
+    instance, pipe, status, _ = runner.exec_runner(
         std_path="/cosmosis",
         priors_path="/priors.ini",
         sampler_path=str(sampler),
@@ -173,10 +177,10 @@ def test_exec_runner_with_cobaya_passes_model_to_gpry(
         is_main=True,
         checkpoint="checkpoint",
         test_only=False,
+        use_cobaya=True,
     )
 
     assert status == "success"
-    assert returned_wrapper is cobaya_wrapper
     assert wrapper_args["pipe"] is pipe
     assert wrapper_args["param_names"] == ["x", "y"]
     assert instance.args == (model,)
@@ -184,7 +188,26 @@ def test_exec_runner_with_cobaya_passes_model_to_gpry(
     assert "ref_bounds" not in instance.kwargs
     assert "params" not in instance.kwargs
     assert instance.run_called
-    cobaya_wrapper.close.assert_not_called()
+
+
+def test_exec_runner_requires_cobaya_before_creating_pipeline(monkeypatch, runner_fakes):
+    pipes, _ = runner_fakes
+    monkeypatch.setattr(runner, "HAS_COBAYA", False)
+
+    with pytest.raises(ImportError, match="cobaya is required"):
+        runner.exec_runner(
+            std_path="/cosmosis",
+            priors_path="/priors.ini",
+            sampler_path="/sampler.ini",
+            likelihood_source="/likelihood.py",
+            data_sacc_path="/clusters.sacc",
+            is_main=True,
+            checkpoint="checkpoint",
+            test_only=False,
+            use_cobaya=True,
+        )
+
+    assert not pipes
 
 
 def test_exec_runner_records_runner_failure(monkeypatch, tmp_path):

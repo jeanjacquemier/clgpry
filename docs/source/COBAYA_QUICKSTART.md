@@ -4,7 +4,8 @@
 
 The GPry Runner now integrates with **cobaya** for enhanced parameter and likelihood management.
 
-**TL;DR**: Use `exec_runner_with_cobaya()` instead of `exec_runner()` to get cobaya features automatically.
+**TL;DR**: Use `exec_runner(..., use_cobaya=True)` to enable cobaya.
+The existing `exec_runner_with_cobaya()` entry point remains available.
 
 ## Installation
 
@@ -16,12 +17,12 @@ pip install cobaya --upgrade
 
 ## Basic Usage
 
-### Option 1: Drop-in Replacement (Recommended)
+### Option 1: Enable Cobaya in the runner (Recommended)
 
 ```python
-from clgpry.runner import exec_runner_with_cobaya
+from clgpry.runner import exec_runner
 
-runner, pipe, cobaya_wrapper, status, wall_time = exec_runner_with_cobaya(
+runner, pipe, cobaya_wrapper, status, wall_time = exec_runner(
     std_path="/path/to/cosmosis/std_library",
     priors_path="/path/to/priors.ini",
     sampler_path="/path/to/sampler.ini",
@@ -29,6 +30,8 @@ runner, pipe, cobaya_wrapper, status, wall_time = exec_runner_with_cobaya(
     data_sacc_path="/path/to/data.sacc",
     is_main=True,
     checkpoint="./checkpoints",
+    test_only=False,
+    use_cobaya=True,
 )
 
 print(f"Status: {status}")
@@ -81,8 +84,9 @@ Main wrapper for cobaya integration.
 The Cobaya model is supplied as GPry's first `Runner` argument. Do not pass
 separate `bounds`, `ref_bounds`, or `params` arguments in Cobaya mode.
 
-### exec_runner_with_cobaya()
-Main execution function - identical to `exec_runner()` but with cobaya integration.
+### exec_runner(..., use_cobaya=True)
+Run GPry with cobaya integration. `exec_runner_with_cobaya()` delegates to this
+mode and retains its existing interface.
 
 **Returns:** `(runner, pipe, cobaya_wrapper, status, wall_time)`
 

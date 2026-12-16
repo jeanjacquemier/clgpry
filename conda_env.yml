@@ -69,3 +69,4 @@ dependencies:
     - lsstdesc-crow ==1.0.12
     - sphinx_copybutton
     - gpry
+    - cobaya

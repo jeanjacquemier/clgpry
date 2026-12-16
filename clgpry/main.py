@@ -7,7 +7,7 @@ from datetime import datetime
 from unittest import runner
 
 from .pipeline import ClusterLikelihoodPipeline
-from .runner import exec_runner, exec_runner_with_cobaya
+from .runner import exec_runner
 
 from .benchmark import write_benchmark_file
 
@@ -120,42 +120,22 @@ def _run():
     cobaya_wrapper = None
 
     # set up the GPRy Runner and execute the pipeline
-    if args.use_cobaya:
-        runner, pipe, cobaya_wrapper, status, wall_time = exec_runner_with_cobaya(
-            std_path=args.std_path,
-            priors_path=priors_abs,
-            sampler_path=sampler_source_abs,
-            likelihood_source=likelihood_source_abs,
-            data_sacc_path=data_sacc_path_abs,
-            is_main=is_main,
-            checkpoint=args.checkpoint,
-            test_only=args.test_only,
-            parameters_mean = args.parameter_mean,
-            parameters_cov = args.parameter_cov,            
-            random_seed=args.random_seed,
-            modules_verbose=args.module_verbose,
-        )
-
-        print(f"\nRun Status: {status}")
-        print(f"Wall Time: {wall_time:.2f} seconds")
-
-    else:
-        runner, pipe, status, wall_time = exec_runner(
-            std_path=args.std_path,
-            priors_path=priors_abs,
-            sampler_path=sampler_source_abs,
-            likelihood_source=likelihood_source_abs,
-            data_sacc_path=data_sacc_path_abs,
-            is_main=is_main,
-            checkpoint=args.checkpoint,
-            test_only=args.test_only,
-            parameters_mean = args.parameter_mean,
-            parameters_cov = args.parameter_cov,            
-            random_seed=args.random_seed,
-            modules_verbose=args.module_verbose,
-        )
+    runner, pipe, status, wall_time = exec_runner(
+        std_path=args.std_path,
+        priors_path=priors_abs,
+        sampler_path=sampler_source_abs,
+        likelihood_source=likelihood_source_abs,
+        data_sacc_path=data_sacc_path_abs,
+        is_main=is_main,
+        checkpoint=args.checkpoint,
+        test_only=args.test_only,
+        parameters_mean = args.parameter_mean,
+        parameters_cov = args.parameter_cov,            
+        random_seed=args.random_seed,
+        modules_verbose=args.module_verbose,
+        use_cobaya=args.use_cobaya, 
+    )
     try:
-        print(f"is_main: {is_main}")
         if is_main:
             write_benchmark_file("./", args, size, status, wall_time, pipe)
 

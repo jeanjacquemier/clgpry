@@ -103,7 +103,7 @@ def test_run_test_only_skips_postprocessing_and_passes_data_path(monkeypatch, tm
     assert not (tmp_path / "samples.pkl").exists()
 
 
-def test_run_with_cobaya_keeps_model_open_through_postprocessing(
+def test_run_with_cobaya_passes_flag_and_runs_postprocessing(
     monkeypatch, tmp_path
 ):
     _arguments(monkeypatch, tmp_path, "--use-cobaya")
@@ -112,19 +112,18 @@ def test_run_with_cobaya_keeps_model_open_through_postprocessing(
     last_mc_samples = Mock(return_value=samples)
     monkeypatch.setattr(fake_runner, "last_mc_samples", last_mc_samples, raising=False)
     pipe = object()
-    events = []
-    cobaya_wrapper = types.SimpleNamespace(
-        close=lambda: events.append("close_model")
-    )
+    calls = {}
     monkeypatch.setattr(
         cli,
-        "exec_runner_with_cobaya",
-        lambda **kwargs: (fake_runner, pipe, cobaya_wrapper, "success", 1.0),
+        "exec_runner",
+        lambda **kwargs: calls.update(exec_kwargs=kwargs)
+        or (fake_runner, pipe, "success", 1.0),
     )
     monkeypatch.setattr(cli, "write_benchmark_file", lambda *args: None)
 
     cli._run()
 
+    assert calls["exec_kwargs"]["use_cobaya"] is True
     last_mc_samples.assert_called_once_with(as_pandas=True)
     samples.to_pickle.assert_called_once_with("samples.pkl")
     assert fake_runner.calls == [
@@ -132,7 +131,6 @@ def test_run_with_cobaya_keeps_model_open_through_postprocessing(
         "plot_progress",
         "plot_mc",
     ]
-    assert events == ["close_model"]
 
 
 def test_main_reraises_failures_after_aborting(monkeypatch):

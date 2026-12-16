@@ -1,5 +1,6 @@
 import sys
 import types
+from unittest.mock import Mock
 
 import pytest
 
@@ -43,6 +44,9 @@ def _arguments(monkeypatch, tmp_path, *extra):
 def test_run_configures_paths_executes_and_runs_postprocessing(monkeypatch, tmp_path):
     _arguments(monkeypatch, tmp_path)
     fake_runner = FakeRunner()
+    samples = Mock()
+    last_mc_samples = Mock(return_value=samples)
+    monkeypatch.setattr(fake_runner, "last_mc_samples", last_mc_samples, raising=False)
     pipe = object()
     calls = {}
     monkeypatch.setattr(
@@ -57,6 +61,7 @@ def test_run_configures_paths_executes_and_runs_postprocessing(monkeypatch, tmp_
         lambda *args: calls.update(benchmark_args=args),
     )
 
+
     cli._run()
 
     assert calls["exec_kwargs"]["test_only"] is False
@@ -65,9 +70,11 @@ def test_run_configures_paths_executes_and_runs_postprocessing(monkeypatch, tmp_
     assert calls["exec_kwargs"]["priors_path"].endswith("/priors.ini")
     assert calls["exec_kwargs"]["data_sacc_path"] == str(tmp_path / "clusters.sacc")
     assert calls["benchmark_args"][1].priors_path == "priors.ini"
+    last_mc_samples.assert_called_once_with(as_pandas=True)
+    samples.to_pickle.assert_called_once_with("samples.pkl")
     assert fake_runner.calls == [
-        "plot_progress",
         "generate_mc_sample",
+        "plot_progress",
         "plot_mc",
     ]
 
@@ -92,6 +99,8 @@ def test_run_test_only_skips_postprocessing_and_passes_data_path(monkeypatch, tm
     assert calls["exec_kwargs"]["data_sacc_path"] == str(tmp_path / "clusters.sacc")
     assert cli.os.environ["CLG_DATA"] == "previous.sacc"
     assert fake_runner.calls == []
+    assert not (tmp_path / "mc_sample.pkl").exists()
+    assert not (tmp_path / "samples.pkl").exists()
 
 
 def test_run_with_cobaya_keeps_model_open_through_postprocessing(
@@ -99,6 +108,9 @@ def test_run_with_cobaya_keeps_model_open_through_postprocessing(
 ):
     _arguments(monkeypatch, tmp_path, "--use-cobaya")
     fake_runner = FakeRunner()
+    samples = Mock()
+    last_mc_samples = Mock(return_value=samples)
+    monkeypatch.setattr(fake_runner, "last_mc_samples", last_mc_samples, raising=False)
     pipe = object()
     events = []
     cobaya_wrapper = types.SimpleNamespace(
@@ -113,9 +125,11 @@ def test_run_with_cobaya_keeps_model_open_through_postprocessing(
 
     cli._run()
 
+    last_mc_samples.assert_called_once_with(as_pandas=True)
+    samples.to_pickle.assert_called_once_with("samples.pkl")
     assert fake_runner.calls == [
-        "plot_progress",
         "generate_mc_sample",
+        "plot_progress",
         "plot_mc",
     ]
     assert events == ["close_model"]

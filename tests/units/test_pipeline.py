@@ -20,7 +20,6 @@ def _bare_pipeline():
     instance.verbose = False
     instance.loglike_call_count = 0
     instance.loglike_error_count = 0
-    instance.loglike_values = []
     return instance
 
 
@@ -132,7 +131,6 @@ def test_pipeline_init_sets_configuration_and_registers_instance(monkeypatch, tm
     assert instance.likelihood_source == "source.py"
     assert instance.bounds == parsed[2]
     assert instance.ref_bounds == parsed[4]
-    assert instance.loglike_values == []
     assert pipeline.os.environ["CLG_DATA"] == data_sacc_path
     assert setup_data_paths == [data_sacc_path]
     assert pipeline._PIPELINE_REGISTRY[0] is instance
@@ -294,7 +292,7 @@ def test_loglike_counts_success_and_value_errors_only(monkeypatch):
     monkeypatch.setattr(instance, "run", lambda block: -4.25)
     assert instance.loglike([0.3, 3.0]) == -4.25
     assert instance.loglike_call_count == 1
-    assert instance.loglike_values == [-4.25]
+
 
     def fail(_block):
         raise ValueError("invalid point")
@@ -302,7 +300,7 @@ def test_loglike_counts_success_and_value_errors_only(monkeypatch):
     monkeypatch.setattr(instance, "run", fail)
     assert instance.loglike([0.3, 3.0]) == -np.inf
     assert instance.loglike_error_count == 1
-    assert math.isinf(instance.loglike_values[-1])
+
 
     monkeypatch.setattr(
         instance, "run", lambda block: (_ for _ in ()).throw(RuntimeError("pipeline broke"))

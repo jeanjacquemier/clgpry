@@ -1,6 +1,5 @@
 from unittest.mock import Mock
 
-import numpy as np
 import pytest
 
 from clgpry import runner
@@ -45,19 +44,13 @@ class FakePipeline:
         self.ref_bounds = [None, None]
         self.PARAM_NAMES = [("section", "x"), ("section", "y")]
         self.LATEX_LABELS = {}
-        self.loglike_values = []
         self.test_deltas = []
-        self.counter_printed = False
 
     def get_param_names(self, **kwargs):
         return ["$x$", "$y$"]
 
     def test(self, delta):
         self.test_deltas.append(delta)
-        self.loglike_values.append(-delta)
-
-    def print_loglike_counter(self):
-        self.counter_printed = True
 
 
 class FakeRunner:
@@ -90,7 +83,7 @@ def runner_fakes(monkeypatch):
     return pipes, runners
 
 
-def test_exec_runner_runs_sampling_and_persists_values(
+def test_exec_runner_runs_sampling(
     monkeypatch, tmp_path, runner_fakes
 ):
     pipes, runners = runner_fakes
@@ -119,8 +112,6 @@ def test_exec_runner_runs_sampling_and_persists_values(
     assert pipe.init_kwargs["data_sacc_path"] == "/clusters.sacc"
     assert instance.kwargs["options"] == {"n_initial": 8, "max_initial": 20}
     assert instance.kwargs["ref_bounds"] == [None, None]
-    assert pipe.counter_printed
-    np.testing.assert_array_equal(np.load("loglike_values.npy"), [])
 
 
 def test_exec_runner_test_only_calls_pipeline_test_twice(
@@ -146,8 +137,6 @@ def test_exec_runner_test_only_calls_pipeline_test_twice(
     assert status == "success"
     assert not instance.run_called
     assert pipe.test_deltas == [0.0005, 0.0005]
-    assert pipe.counter_printed
-    np.testing.assert_allclose(np.load("loglike_values.npy"), [-0.0005, -0.0005])
 
 
 def test_exec_runner_with_cobaya_passes_model_to_gpry(
@@ -198,7 +187,7 @@ def test_exec_runner_with_cobaya_passes_model_to_gpry(
     cobaya_wrapper.close.assert_not_called()
 
 
-def test_exec_runner_records_runner_failure_and_still_saves(monkeypatch, tmp_path):
+def test_exec_runner_records_runner_failure(monkeypatch, tmp_path):
     class BrokenRunner(FakeRunner):
         def run(self):
             raise RuntimeError("sampling failed")
@@ -221,5 +210,3 @@ def test_exec_runner_records_runner_failure_and_still_saves(monkeypatch, tmp_pat
     )
 
     assert status == "error: RuntimeError('sampling failed')"
-    assert pipe.counter_printed
-    assert np.load("loglike_values.npy").size == 0

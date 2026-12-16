@@ -242,7 +242,6 @@ class ClusterLikelihoodPipeline:
         self.ref_bounds = self.REF_BOUNDS
         self.loglike_call_count = 0
         self.loglike_error_count = 0
-        self.loglike_values = []
         self.likelihood_source = likelihood_source
         self.modules_verbose = modules_verbose
 
@@ -485,9 +484,7 @@ class ClusterLikelihoodPipeline:
             self.loglike_call_count += 1
         except ValueError:
             self.loglike_error_count += 1
-            self.loglike_values.append(-np.inf)
             return -np.inf
-        self.loglike_values.append(value)
         return value
 
     def print_loglike_counter(self):

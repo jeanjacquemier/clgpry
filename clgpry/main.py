@@ -159,6 +159,7 @@ def _run():
         if is_main:
             write_benchmark_file("./", args, size, status, wall_time, pipe)
 
+        if is_main and not args.test_only:
             #Finally, get the final parameters inference values from the trained Gaussian Process and save them to a file.
             mc_samples = runner.generate_mc_sample()     
             samples = runner.last_mc_samples(as_pandas=True)    

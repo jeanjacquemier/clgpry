@@ -36,6 +36,7 @@ clgpry-run \
     --use-cobaya \
     "${EXTRA_ARGS[@]}"
 
+clgpry-run \
     --priors-path "$DATA_DIR/priors_file.ini" \
     --likelihood-source "$DATA_DIR/likelihood_file.py" \
     --sampler-ini "$DATA_DIR/sampler_file.ini" \

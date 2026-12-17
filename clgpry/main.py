@@ -71,11 +71,6 @@ def _run():
     )
 
     parser.add_argument(
-        "--use-cobaya",
-        action="store_true",
-        help="Use Cobaya as the sampler instead of the default (default: False)"
-    )
-    parser.add_argument(
         "--parameter-mean",
         type=str,
         default=None,
@@ -117,8 +112,6 @@ def _run():
     if is_main:
         print(f"Running GPry with {size} MPI process(es)")
 
-    cobaya_wrapper = None
-
     # set up the GPRy Runner and execute the pipeline
     runner, pipe, status, wall_time = exec_runner(
         std_path=args.std_path,
@@ -133,32 +126,28 @@ def _run():
         parameters_cov = args.parameter_cov,            
         random_seed=args.random_seed,
         modules_verbose=args.module_verbose,
-        use_cobaya=args.use_cobaya, 
     )
-    try:
-        if is_main:
-            write_benchmark_file("./", args, size, status, wall_time, pipe)
+    
+    if is_main:
+        write_benchmark_file("./", args, size, status, wall_time, pipe)
 
-        if is_main and not args.test_only:
-            #Finally, get the final parameters inference values from the trained Gaussian Process and save them to a file.
-            mc_samples = runner.generate_mc_sample()     
-            samples = runner.last_mc_samples(as_pandas=True)    
-            with open('mc_sample.pkl', 'wb') as outp:
-                pickle.dump(mc_samples, outp, pickle.HIGHEST_PROTOCOL)
-            samples.to_pickle('samples.pkl')    
+    if is_main and not args.test_only:
+        #Finally, get the final parameters inference values from the trained Gaussian Process and save them to a file.
+        mc_samples = runner.generate_mc_sample()     
+        samples = runner.last_mc_samples(as_pandas=True)    
+        with open('mc_sample.pkl', 'wb') as outp:
+            pickle.dump(mc_samples, outp, pickle.HIGHEST_PROTOCOL)
+        samples.to_pickle('samples.pkl')    
 
-        # The Runner.generate_mc_sample() method from the GPry library allows for
-        # running a Monte Carlo sampler directly on the trained surrogate model.
-        # It is MPI-collective, so every rank must call it.
-        if not args.test_only:
-            for step in (runner.plot_progress, runner.plot_mc):
-                try:
-                    step()
-                except Exception as e:
-                    print(f"runner.{step.__name__} error on rank {rank}: {e!r}")
-    finally:
-        if cobaya_wrapper is not None:
-            cobaya_wrapper.close()
+    # The Runner.generate_mc_sample() method from the GPry library allows for
+    # running a Monte Carlo sampler directly on the trained surrogate model.
+    # It is MPI-collective, so every rank must call it.
+    if not args.test_only:
+        for step in (runner.plot_progress, runner.plot_mc):
+            try:
+                step()
+            except Exception as e:
+                print(f"runner.{step.__name__} error on rank {rank}: {e!r}")
 
     # All ranks leave together; mpi4py finalizes MPI at interpreter exit.
     if size > 1:

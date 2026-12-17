@@ -16,7 +16,6 @@ except ImportError:
     HAS_MPI = False
 
 from clgpry.pipeline import ClusterLikelihoodPipeline, make_loglike_wrapper
-from clgpry.cobaya_model import CobayaModelWrapper, HAS_COBAYA
 
 
 
@@ -72,49 +71,6 @@ def _load_sampler_option_form_ini(sampler_ini_path: str) -> dict:
     return options
 
 
-def build_cobaya_model_wrapper(
-    pipe: ClusterLikelihoodPipeline,
-    param_names: Sequence[str],
-    labels: Optional[Sequence[str]] = None,
-    is_main: bool = False,
-) -> CobayaModelWrapper:
-    """Build a Cobaya Model backed by the pipeline likelihood.
-
-    Args:
-        pipe: The ClusterLikelihoodPipeline instance.
-        param_names: Names of the sampled parameters, in pipeline order.
-        labels: Optional parameter labels for GPry plots.
-        is_main: Whether this is the main MPI rank (for logging).
-
-    Returns:
-        CobayaModelWrapper instance ready for use.
-
-    Raises:
-        ImportError: If cobaya is not installed.
-    """
-    if not HAS_COBAYA:
-        raise ImportError(
-            "cobaya is required to use build_cobaya_model_wrapper but is not installed. "
-            "Install it with: pip install cobaya"
-        )
-
-    if is_main:
-        print("INFO: Building cobaya Model wrapper for the pipeline...")
-
-    cobaya_wrapper = CobayaModelWrapper(
-        pipeline=pipe,
-        param_names=param_names,
-        bounds=pipe.bounds,
-        ref_bounds=pipe.ref_bounds,
-        labels=labels,
-    )
-
-    if is_main:
-        print("INFO: Cobaya Model wrapper built successfully")
-
-    return cobaya_wrapper
-
-
 def exec_runner(
     std_path: str,
     priors_path: str,
@@ -128,10 +84,9 @@ def exec_runner(
     parameters_cov: str=None,    
     random_seed: int=None,
     modules_verbose: bool=False,
-    use_cobaya: bool=False,
+
 ):
-    """Execute GPry with the pipeline likelihood, optionally using Cobaya.
-    Args:
+    """Execute GPry with the pipeline likelihood
         std_path: Path to the CosmoSIS standard library.
         priors_path: Path to the prior file.
         sampler_path: Path to the sampler INI configuration file.
@@ -144,16 +99,10 @@ def exec_runner(
         parameters_cov: Path to the file containing the covariance matrix of the parameters.            
         random_seed: Optional integer seed for random number generation (default: None).
         modules_verbose: Boolean indicating if module verbosity should be enabled (default: False).
-        use_cobaya: Whether to use a Cobaya model as the GPry likelihood.
+
     Returns:
-        (runner, pipe, status, wall_time), or
-        (runner, pipe, cobaya_wrapper, status, wall_time) when using Cobaya.
-        Keep the Cobaya wrapper open through post-processing and close it afterwards.
+        (runner, pipe, status, wall_time),
     """
-    if use_cobaya and not HAS_COBAYA:
-        raise ImportError(
-            "cobaya is required but not installed. Install with: pip install cobaya"
-        )
 
     pipe = ClusterLikelihoodPipeline(
         std_path=std_path,
@@ -166,10 +115,6 @@ def exec_runner(
     )
 
     options = _load_sampler_option_form_ini(sampler_path)
-    if is_main:
-        if use_cobaya:
-            print("INFO: Using cobaya Model for likelihood management with GPry sampler")
-        print(f"INFO: runner checkpoint: {checkpoint}")
 
     if parameters_mean and parameters_cov:
         mean = np.loadtxt(parameters_mean)
@@ -185,23 +130,13 @@ def exec_runner(
     if is_main:
         print(f"INFO: Loaded sampler options: {options} {initial_proposer}")        
 
-    cobaya_wrapper = None
-    if use_cobaya:
-        param_names = [name for _, name in pipe.PARAM_NAMES]
-        labels = [pipe.LATEX_LABELS.get(name, name) for name in param_names]
-        cobaya_wrapper = build_cobaya_model_wrapper(
-            pipe, param_names, labels=labels, is_main=is_main
-        )
-        runner_args = (cobaya_wrapper.get_cobaya_model(),)
-        runner_kwargs = {}
-    else:
-        runner_args = (make_loglike_wrapper(pipe), pipe.bounds)
-        runner_kwargs = {
-            "ref_bounds": pipe.ref_bounds,
-            "params": pipe.get_param_names(use_latex=False, plot_safe=True),
-        }
+    runner_args = (make_loglike_wrapper(pipe), pipe.bounds)
+    runner_kwargs = {
+        "ref_bounds": pipe.ref_bounds,
+        "params": pipe.get_param_names(use_latex=False, plot_safe=True),
+    }
 
-    if is_main or not use_cobaya:
+    if is_main:
         print(f"INFO: GPRy runner seed: {random_seed}")
     runner = Runner(
         *runner_args,
